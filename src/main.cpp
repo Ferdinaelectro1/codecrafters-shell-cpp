@@ -92,7 +92,7 @@ int main(int argc, char *argv[]) {
             {
                if(findFileInDir(words[1],pathDir))//cherche le fichier dans le dossier spécifié
                {
-                  std::cout << words[1] << " is "<< pathDir << std::endl;
+                  std::cout << words[1] << " is "<< pathDir<<"/"<<words[1]<< std::endl;
                   foundCmd = true;
                   break;
                }   
