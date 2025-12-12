@@ -3,6 +3,20 @@
 #include <sstream>
 #include <vector>
 
+const std::string integre_cmds[] = {
+  "echo","exit","type"
+};
+
+bool isIntegreCmd(const std::string& cmd)
+{
+  for(std::string integre_cmd : integre_cmds)
+  {
+    if(integre_cmd == cmd)
+       return true;
+  }
+  return false;
+}
+
 int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -29,6 +43,13 @@ int main() {
       if(words[0] == "echo")
       {
         std::cout << words[1] << std::endl;
+      }
+      else if(words[0] == "type")
+      {
+         if(isIntegreCmd(words[1]))
+         {
+            std::cout << words[1] << " is a shell builtin" << std::endl;
+         }
       }
       else
       {
