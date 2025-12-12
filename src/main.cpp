@@ -44,6 +44,20 @@ bool findFileInDir(const std::string& file_name,const std::string& dir_name)
   return false;
 }
 
+std::vector<std::string> getPathDirectories(const std::string& path)
+{
+   std::vector<std::string> pathDirs;
+   size_t pos, begin = 0;
+   do
+   {
+      pos = path.find(':',begin);
+      pathDirs.push_back(path.substr(begin,pos - begin));
+      begin = pos + 1;
+   } while (pos != std::string::npos);
+   return pathDirs;
+}
+//usr/bin:/usr/local/bin"
+
 bool findCustomCmd(const std::string& cmd_name,std::string& pathDirWhereisFound)
 {
   const char* chemin = std::getenv("PATH");
@@ -58,21 +72,6 @@ bool findCustomCmd(const std::string& cmd_name,std::string& pathDirWhereisFound)
   }
   return false;
 }
-
-std::vector<std::string> getPathDirectories(const std::string& path)
-{
-   std::vector<std::string> pathDirs;
-   size_t pos, begin = 0;
-   do
-   {
-      pos = path.find(':',begin);
-      pathDirs.push_back(path.substr(begin,pos - begin));
-      begin = pos + 1;
-   } while (pos != std::string::npos);
-   return pathDirs;
-}
-
-//usr/bin:/usr/local/bin"
 
 int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
