@@ -29,6 +29,7 @@ bool findFileInDir(const std::string& file_name,const std::string& dir_name)
     while ((dir = readdir(d)) != NULL)
     {
       if(file_name == dir->d_name)
+        closedir(d);
          return true;
     }
   }
