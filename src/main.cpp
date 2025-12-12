@@ -22,7 +22,7 @@ int main() {
 
     pos = input.find(' ',begin);
     words.push_back(input.substr(begin,pos - begin));
-    words.push_back(input.substr(pos - begin , input.size() - begin));
+    words.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace
     
     if(!words.empty())
     {
