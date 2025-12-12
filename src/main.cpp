@@ -50,6 +50,10 @@ int main() {
          {
             std::cout << words[1] << " is a shell builtin" << std::endl;
          }
+         else
+         {
+            std::cout << words[1] << ": not found" << std::endl;
+         }
       }
       else
       {
