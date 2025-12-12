@@ -4,6 +4,8 @@
 #include <vector>
 #include <dirent.h>
 #include <cstdlib>
+#include <sys/stat.h>
+#include <unistd.h>
 
 const std::string integre_cmds[] = {
   "echo","exit","type"
@@ -29,8 +31,14 @@ bool findFileInDir(const std::string& file_name,const std::string& dir_name)
     while ((dir = readdir(d)) != NULL)
     {
       if(file_name == dir->d_name)
-        closedir(d);
-         return true;
+      {
+        std::string fullPath =  dir_name+"/"+file_name;
+        if(access(fullPath.c_str(),X_OK) == 0) //si c'est un executable
+        {
+           closedir(d);//fermer le dossier 
+           return true;
+        }
+      }
     }
   }
   return false;
