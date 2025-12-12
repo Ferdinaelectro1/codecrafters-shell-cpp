@@ -10,9 +10,10 @@ int main() {
   {
     // Uncomment this block to pass the first stage
     std::cout << "$ ";
-
     std::string input;
     std::getline(std::cin, input);
+    if(input == "exit")
+      break;
     std::cout << input << ": command not found" << std::endl;
   }
   return 0;
