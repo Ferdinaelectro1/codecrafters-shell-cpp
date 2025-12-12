@@ -17,13 +17,13 @@ int main() {
     if(input == "exit")
       break;
 
-    std::istringstream iss(input);
+    size_t pos,begin = 0;
     std::vector<std::string> words;
-    std::string word;
-    while (iss >> word)
-    {
-        words.push_back(word); 
-    }
+
+    pos = input.find(' ',begin);
+    words.push_back(input.substr(begin,pos - begin));
+    words.push_back(input.substr(pos - begin , input.size() - begin));
+    
     if(!words.empty())
     {
       if(words[0] == "echo")
