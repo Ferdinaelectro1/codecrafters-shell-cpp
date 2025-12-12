@@ -44,6 +44,21 @@ bool findFileInDir(const std::string& file_name,const std::string& dir_name)
   return false;
 }
 
+bool findCustomCmd(const std::string& cmd_name,std::string& pathDirWhereisFound)
+{
+  const char* chemin = std::getenv("PATH");
+  std::vector<std::string> pathDirs = getPathDirectories(chemin); //on recupère tout les chemins
+  for(std::string pathDir : pathDirs) //on parcours chaque dossier que notre path nous a montré
+  {
+      if(findFileInDir(cmd_name,pathDir))//cherche le fichier dans le dossier spécifié
+      {
+        pathDirWhereisFound = pathDir;
+        return true;
+      }   
+  }
+  return false;
+}
+
 std::vector<std::string> getPathDirectories(const std::string& path)
 {
    std::vector<std::string> pathDirs;
@@ -94,29 +109,29 @@ int main(int argc, char *argv[]) {
          }
          else
          {
-            bool foundCmd = false;
-            const char* chemin = std::getenv("PATH");
-            std::vector<std::string> pathDirs = getPathDirectories(chemin); //on recupère tout les chemins
-            for(std::string pathDir : pathDirs) //on parcours chaque dossier que notre path nous a montré
-            {
-               if(findFileInDir(words[1],pathDir))//cherche le fichier dans le dossier spécifié
-               {
-                  std::cout << words[1] << " is "<< pathDir<<"/"<<words[1]<< std::endl;
-                  foundCmd = true;
-                  break;
-               }   
-            }
-            if(!foundCmd) // si on a pas trouvé le fichier
+            std::string pathDirWhereFoundCmd;
+            bool foundCmd = findCustomCmd(words[1],pathDirWhereFoundCmd);
+            if(foundCmd)
+                std::cout << words[1] << " is "<< pathDirWhereFoundCmd<<"/"<<words[1]<< std::endl;
+            else// si on a pas trouvé le fichier
                std::cout << words[1] << ": not found" << std::endl;
          }
       }
       else
       {
-        std::cout << input << ": command not found" << std::endl;
+        std::string pathDirWhereFoundCmd;
+        if(findCustomCmd(words[0],pathDirWhereFoundCmd))
+        {
+          system(input.c_str());
+        }
+        else
+           std::cout << input << ": command not found" << std::endl;
       }
     }
-    else
-      std::cout << input << ": command not found" << std::endl;
+    else 
+    {
+        std::cout << input << ": command not found" << std::endl;
+    }
   }
   return 0;
 }
