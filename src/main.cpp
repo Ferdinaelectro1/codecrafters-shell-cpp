@@ -9,6 +9,8 @@
 #include <limits>
 #include <filesystem>
 
+namespace fs = std::filesystem;
+
 const std::string integre_cmds[] = {
   "echo","exit","type","pwd"
 };
@@ -128,6 +130,11 @@ int main(int argc, char *argv[]) {
       }
       else if(words[0] == "cd")
       {
+        if(words[1] == "~") //on retourne à a racine du projet
+        {
+           fs::path current_path = fs::current_path();
+           current_path.root_directory();
+        }
         if(chdir(words[1].c_str()))
         {
            std::cerr << "cd: "<<words[1]<<": No such file or directory" << std::endl;
