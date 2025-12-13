@@ -90,15 +90,27 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
 {
   std::vector<std::string> args;
   bool is_quotes = false;
+  bool is_double_quotes = false;
   std::string currentString;
   for(char c : echoChaine)
   {
+    if(c == '"')
+    {
+      if(!is_quotes) //si on etait dans le pas dans le simple cote
+      {
+        is_double_quotes = !is_double_quotes;
+        continue;
+      }
+    }
     if(c == '\'')
     {
-      is_quotes = !is_quotes;
-      continue;
+      if(!is_double_quotes)//si on etait dans le pas dans le double cote
+      {
+        is_quotes = !is_quotes;
+        continue;
+      }
     }
-    if(c == ' ' && !is_quotes)
+    if(c == ' ' && (!is_quotes || !is_double_quotes))
     {
       if(!currentString.empty()) //verifier que le caractère précedent n'etait pas un espace
       {
