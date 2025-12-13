@@ -128,7 +128,7 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
         continue;
       }
     }
-    else
+    else if(is_double_quotes)
     {
       if(isEchapChar && isReEchapChar(c))
       {
