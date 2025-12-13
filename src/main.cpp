@@ -91,6 +91,12 @@ bool findCustomCmd(const std::string& cmd_name,std::string& pathDirWhereisFound)
   return false;
 }
 
+bool findCustomCmdWithNoPath(const std::string& cmd_name)
+{
+  std::string path;
+  return findCustomCmd(cmd_name,path);
+}
+
 std::string extractChaine(const std::string& chaine,const size_t beg = 0)
 {
     size_t pos1, pos2, begin = beg;
@@ -178,6 +184,19 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
   return args;
 }
 
+std::vector<std::string> getExecAndArgs(const std::string& cmd)
+{
+  std::vector<std::string> args;
+  size_t pos, begin = 1;
+  if(cmd[0] == '"')
+    pos = cmd.find('"',begin);
+  else if(cmd[0] == '\'')
+    pos = cmd.find('\'',begin);
+  args.push_back(cmd.substr(begin,pos-1)); //extrait la chaine en ignorant le " donc -1
+  args.push_back(cmd.substr(pos + 2,cmd.size())); //extrait la suite en ignore le " et l'espace qui s'en suit. donc +2
+  return args;
+}
+
 int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -194,6 +213,25 @@ int main(int argc, char *argv[]) {
 
     size_t pos,begin = 0;
     std::vector<std::string> words;
+
+    if(input[0] == '"' || input[0] == '\'')
+    {
+      std::vector<std::string> exeAndArgs = getExecAndArgs(input);
+      if (findCustomCmdWithNoPath(exeAndArgs[0]))
+      {
+          std::vector<char*> argv;
+          for (auto& s : exeAndArgs) {
+              argv.push_back(const_cast<char*>(s.c_str()));
+          }
+
+          argv.push_back(nullptr); // obligatoire
+
+          execvp(argv[0], argv.data());
+
+          perror("execvp"); // au cas où exec échoue
+      }
+      continue;
+    }
 
     pos = input.find(' ',begin);
     words.push_back(input.substr(begin,pos - begin));
