@@ -108,6 +108,7 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
     if(isEchapChar) {
       currentString += c;
       isEchapChar = false;
+      continue;
     }
     if(c == '"')
     {
@@ -135,7 +136,6 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
     }
     else
     {
-      if(c != ' ')
       currentString += c;
     }
   }
