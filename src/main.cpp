@@ -135,7 +135,7 @@ int main(int argc, char *argv[]) {
            fs::path current_path = fs::current_path();
            current_path.root_directory();
         }
-        if(chdir(words[1].c_str()))
+        else if (chdir(words[1].c_str())) //si le chemin spécifier après recherche est invalide
         {
            std::cerr << "cd: "<<words[1]<<": No such file or directory" << std::endl;
         }
