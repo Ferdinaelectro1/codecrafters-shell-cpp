@@ -9,7 +9,7 @@
 #include <limits>
 
 const std::string integre_cmds[] = {
-  "echo","exit","type"
+  "echo","exit","type","pwd"
 };
 
 bool isIntegreCmd(const std::string& cmd)
