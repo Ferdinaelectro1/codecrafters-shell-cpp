@@ -77,6 +77,42 @@ bool findCustomCmd(const std::string& cmd_name,std::string& pathDirWhereisFound)
   return false;
 }
 
+std::string extractChaine(const std::string& chaine,const size_t beg = 0)
+{
+    size_t pos1, pos2, begin = beg;
+    pos1 = chaine.find('\'',begin);
+    pos2 = chaine.find('\'',pos1 + 1);
+    std::string content = chaine.substr(pos1 + 1,pos2 -1);
+    return content;
+}
+
+std::vector<std::string> getEchoElements(const std::string& echoChaine)
+{
+  std::vector<std::string> args;
+  bool is_quotes = false;
+  std::string currentString;
+  for(char c : echoChaine)
+  {
+    if(c == '\'')
+    {
+      is_quotes = !is_quotes;
+      continue;
+    }
+    if(c == ' ' && !is_quotes)
+    {
+      if(!currentString.empty()) //verifier que le caractère précedent n'etait pas un espace
+      {
+        args.push_back(currentString);
+        currentString.clear();
+      }
+    }
+    else
+    {
+      currentString += c;
+    }
+  }
+}
+
 int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -102,7 +138,12 @@ int main(int argc, char *argv[]) {
     {
       if(words[0] == "echo")
       {
-        std::cout << words[1] << std::endl;
+        std::vector<std::string> echoMsgElements = getEchoElements(words[1]);
+        for(std::string element : echoMsgElements)
+        {
+            std::cout << element << " ";
+        }
+        std::cout << std::endl;
       }
       else if(words[0] == "type")
       {
