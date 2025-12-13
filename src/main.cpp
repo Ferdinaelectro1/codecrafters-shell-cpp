@@ -135,7 +135,13 @@ int main(int argc, char *argv[]) {
         {
            fs::path current_path = fs::current_path();
            fs::path rootPath = current_path.root_directory();//recuperer le path de la racine
-           pathToGo = rootPath.c_str();
+           #if defined(_WIN32) || defined(_WIN64)
+              pathToGo = getenv("USERPROFILE");
+           #elif defined(__linux__) || defined(__APPLE__)
+               pathToGo = getenv("HOME");
+           #else 
+              #error "Unknow platform"
+           #endif
         }
         else
         {
