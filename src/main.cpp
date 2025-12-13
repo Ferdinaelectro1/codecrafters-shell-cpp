@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <limits>
 
 const std::string integre_cmds[] = {
   "echo","exit","type"
@@ -114,6 +115,14 @@ int main(int argc, char *argv[]) {
                 std::cout << words[1] << " is "<< pathDirWhereFoundCmd<<"/"<<words[1]<< std::endl;
             else// si on a pas trouvé le fichier
                std::cout << words[1] << ": not found" << std::endl;
+         }
+      }
+      else if(words[0] == "pwd")
+      {
+         char cwd[PATH_MAX];
+         if(getcwd(cwd,sizeof(cwd)) != NULL)
+         {
+            std::cout << cwd << std::endl;
          }
       }
       else
