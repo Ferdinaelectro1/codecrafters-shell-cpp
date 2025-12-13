@@ -107,8 +107,8 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
      */
     if(isEchapChar) {
       currentString += c;
+      isEchapChar = false;
     }
-
     if(c == '"')
     {
       if(!is_quotes) //si on etait dans le pas dans le simple cote
@@ -135,12 +135,8 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
     }
     else
     {
-      if(isEchapChar)
-      {
-        isEchapChar = false;
-      }
-      else
-        currentString += c;
+      if(c != ' ')
+      currentString += c;
     }
   }
 
