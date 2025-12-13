@@ -128,7 +128,10 @@ int main(int argc, char *argv[]) {
       }
       else if(words[0] == "cd")
       {
-        std::filesystem::current_path(std::filesystem::path(words[1].c_str()));
+        if(chdir(words[1].c_str()))
+        {
+           std::cerr << "cd: "<<words[1]<<": No such file or directory" << std::endl;
+        }
       }
       else
       {
