@@ -133,7 +133,7 @@ int main(int argc, char *argv[]) {
         if(words[1] == "~") //on retourne à a racine du projet
         {
            fs::path current_path = fs::current_path();
-           current_path.root_directory();
+           fs::path rootPath = current_path.root_directory();
         }
         else if (chdir(words[1].c_str())) //si le chemin spécifier après recherche est invalide
         {
