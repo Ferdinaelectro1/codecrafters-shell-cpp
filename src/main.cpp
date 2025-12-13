@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <limits>
+#include <filesystem>
 
 const std::string integre_cmds[] = {
   "echo","exit","type","pwd"
@@ -124,6 +125,10 @@ int main(int argc, char *argv[]) {
          {
             std::cout << cwd << std::endl;
          }
+      }
+      else if(words[0] == "cd")
+      {
+        std::filesystem::current_path(std::filesystem::path(words[1].c_str()));
       }
       else
       {
