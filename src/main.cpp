@@ -5,6 +5,8 @@
 #include <dirent.h>
 #include <cstdlib>
 #include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <limits>
 #include <filesystem>
@@ -226,9 +228,15 @@ int main(int argc, char *argv[]) {
 
           argv.push_back(nullptr); // obligatoire
 
-          execvp(argv[0], argv.data());
-
-          perror("execvp"); // au cas où exec échoue
+          pid_t pid = fork(); 
+          if(pid == 0)
+          {
+            execvp(argv[0], argv.data());
+            perror("execvp");
+            exit(1);
+          } else {
+            waitpid(pid,nullptr,0);
+          }
       }
       continue;
     }
