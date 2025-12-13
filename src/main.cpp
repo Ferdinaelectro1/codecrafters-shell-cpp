@@ -101,8 +101,11 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
       continue;
     }
 
-    if(isEchapChar)
-    {
+    /**
+     * Si c'est un caractère d'echapement , on l'ajoute systématiquement
+     * avant de faire de quelconques verification
+     */
+    if(isEchapChar) {
       currentString += c;
       isEchapChar = false;
     }
@@ -132,7 +135,8 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
     }
     else
     {
-      currentString += c;
+      if(!isEchapChar)
+        currentString += c;
     }
   }
 
