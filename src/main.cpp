@@ -95,21 +95,26 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
   std::string currentString;
   for(char c : echoChaine)
   {
-    if(c == '\\')//si c'est un caractère d'echapement
-    {
-      isEchapChar = true;
-      continue;
+    /**
+     * Si on est dans une double cote ou dans une  simple des \ backslaths , n'ont pas d'importance
+     */
+    if(!is_quotes && !is_double_quotes) {
+      if(c == '\\')//si c'est un caractère d'echapement
+      {
+        isEchapChar = true;
+        continue;
+      }
+      /**
+       * Si c'est un caractère d'echapement , on l'ajoute systématiquement
+       * et on ignore la suite il est juste traité comme un simple caradtère
+       */
+      if(isEchapChar) {
+        currentString += c;
+        isEchapChar = false;
+        continue;
+      }
     }
 
-    /**
-     * Si c'est un caractère d'echapement , on l'ajoute systématiquement
-     * avant de faire de quelconques verification
-     */
-    if(isEchapChar) {
-      currentString += c;
-      isEchapChar = false;
-      continue;
-    }
     if(c == '"')
     {
       if(!is_quotes) //si on etait dans le pas dans le simple cote
