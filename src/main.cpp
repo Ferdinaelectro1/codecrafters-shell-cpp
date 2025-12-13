@@ -111,6 +111,10 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
       currentString += c;
     }
   }
+
+  if(!currentString.empty())
+    args.push_back(currentString);
+  return args;
 }
 
 int main(int argc, char *argv[]) {
@@ -132,7 +136,7 @@ int main(int argc, char *argv[]) {
 
     pos = input.find(' ',begin);
     words.push_back(input.substr(begin,pos - begin));
-    words.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace
+    words.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace après la cmd
     
     if(!words.empty())
     {
