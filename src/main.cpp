@@ -12,7 +12,7 @@
 namespace fs = std::filesystem;
 
 const std::string integre_cmds[] = {
-  "echo","exit","type","pwd"
+  "echo","exit","type","pwd","cd"
 };
 
 bool isIntegreCmd(const std::string& cmd)
@@ -91,9 +91,21 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
   std::vector<std::string> args;
   bool is_quotes = false;
   bool is_double_quotes = false;
+  bool isEchapChar = false;
   std::string currentString;
   for(char c : echoChaine)
   {
+    if(c == '\\')//si c'est un caractère d'echapement
+    {
+      isEchapChar = true;
+      continue;
+    }
+
+    if(isEchapChar)
+    {
+      currentString += c;
+      isEchapChar = false;
+    }
     if(c == '"')
     {
       if(!is_quotes) //si on etait dans le pas dans le simple cote
@@ -110,7 +122,7 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
         continue;
       }
     }
-    if(c == ' ' && !(is_quotes || is_double_quotes))
+    if(c == ' ' && !(is_quotes || is_double_quotes))//si on est dans une simple quotes ou dans une double quote au moins
     {
       if(!currentString.empty()) //verifier que le caractère précedent n'etait pas un espace
       {
