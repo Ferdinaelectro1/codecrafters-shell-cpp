@@ -110,7 +110,7 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
         continue;
       }
     }
-    if(c == ' ' && (!is_quotes || !is_double_quotes))
+    if(c == ' ' && !(is_quotes || is_double_quotes))
     {
       if(!currentString.empty()) //verifier que le caractère précedent n'etait pas un espace
       {
