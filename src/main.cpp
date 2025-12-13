@@ -15,6 +15,20 @@ const std::string integre_cmds[] = {
   "echo","exit","type","pwd","cd"
 };
 
+const char echapChar[] = {
+  '"','\\'
+};
+
+bool isReEchapChar(char ch)
+{
+  for (char c : echapChar)
+  {
+    if(c == ch)
+     return true;
+  }
+  return false;
+}
+
 bool isIntegreCmd(const std::string& cmd)
 {
   for(std::string integre_cmd : integre_cmds)
@@ -111,6 +125,20 @@ std::vector<std::string> getEchoElements(const std::string& echoChaine)
       if(isEchapChar) {
         currentString += c;
         isEchapChar = false;
+        continue;
+      }
+    }
+    else
+    {
+      if(isEchapChar && isReEchapChar(c))
+      {
+        currentString += c;
+        isEchapChar = false;
+        continue;
+      }
+      if(c == '\\')
+      {
+        isEchapChar = true;
         continue;
       }
     }
