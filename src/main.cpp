@@ -224,7 +224,7 @@ void redirectOutputToFile(const std::string& file_name)
   close(fd);
 }
 
-bool findRedirectOutput(const std::string& cmd)
+bool findRedirectOutput(std::string& cmd)
 {
   bool findRedirect = false;
   std::string file_name;
@@ -243,6 +243,11 @@ bool findRedirectOutput(const std::string& cmd)
   if(!file_name.empty())
   {
     redirectOutputToFile(file_name); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+  }
+  if(findRedirect)
+  {
+    int pos = cmd.find('>',0);
+    cmd = cmd.substr(0,pos - 1);
   }
   return findRedirect;
 }
