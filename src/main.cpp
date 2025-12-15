@@ -217,9 +217,13 @@ void printError(const std::string& content)
   write(STDERR_FILENO,"\n",1);
 }
 
-void redirectOutputToFile(const std::string& file_name,int fd_Who_Redirect)
+void redirectOutputToFile(const std::string& file_name,int fd_Who_Redirect,bool append = false)
 {
-  int fd = open(file_name.c_str(),O_CREAT|O_WRONLY|O_TRUNC,0644);//descripteur de la sortie vers un fichier
+  int fd;
+  if(append)
+    fd = open(file_name.c_str(),O_CREAT|O_WRONLY|O_APPEND,0644);//descripteur de la sortie vers un fichier
+  else
+    fd = open(file_name.c_str(),O_CREAT|O_WRONLY|O_TRUNC,0644);//descripteur de la sortie vers un fichier
   dup2(fd,fd_Who_Redirect); //on traduit la sortie 1 , sortie standard, comme sortie vers le fichier, pas le terminal
   close(fd);
 }
@@ -250,6 +254,7 @@ bool findRedirectOutput(std::string& cmd)
   bool findRedirectError = false;
   std::string file_name;
   std::string error_file_name;
+  bool appendInFile = false;
   for(int i = 0; i < cmd.size() ; i++)
   {
     if(cmd[i] == '>')
@@ -259,6 +264,10 @@ bool findRedirectOutput(std::string& cmd)
         findRedirectError = true; //la redirection d'erreur a été detecté 2>
         findRedirect = false;
         continue;
+      }
+      //on trouve 2 guillements >>
+      else if(cmd[i+1] == '>') {
+        appendInFile = true;
       }
       findRedirect = true; // si il n'y a pas de 2 , c'est qu'on ne redirige pas la sortie standard d'erreur
       continue;
@@ -272,9 +281,9 @@ bool findRedirectOutput(std::string& cmd)
   {
     //on fonction de la sortie , on redirige vers le fd concerné
     if(findRedirect)
-      redirectOutputToFile(file_name,1); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+      redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
     if(findRedirectError)
-      redirectOutputToFile(file_name,2); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+      redirectOutputToFile(file_name,STDERR_FILENO); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
 
   }
   /**
