@@ -8,6 +8,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <fcntl.h>
 #include <limits>
 #include <filesystem>
 
@@ -199,6 +200,53 @@ std::vector<std::string> getExecAndArgs(const std::string& cmd)
   return args;
 }
 
+void print(const std::string& content)
+{
+  write(STDOUT_FILENO,content.c_str(),content.size());
+}
+
+void println(const std::string& content)
+{
+  write(STDOUT_FILENO,content.c_str(),content.size());
+  write(STDOUT_FILENO,"\n",1);
+}
+
+void printError(const std::string& content)
+{
+  write(STDERR_FILENO,content.c_str(),content.size());
+  write(STDERR_FILENO,"\n",1);
+}
+
+void redirectOutputToFile(const std::string& file_name)
+{
+  int fd = open(file_name.c_str(),O_CREAT|O_WRONLY|O_TRUNC,0644);//descripteur de la sortie vers un fichier
+  dup2(fd,1); //on traduit la sortie 1 , sortie standard, comme sortie vers le fichier, pas le terminal
+  close(fd);
+}
+
+bool findRedirectOutput(const std::string& cmd)
+{
+  bool findRedirect = false;
+  std::string file_name;
+  for(char c : cmd)
+  {
+    if(c == '>')
+    {
+      findRedirect = true;
+      continue;
+    }
+    if(findRedirect && c != ' ')
+    {
+      file_name += c;
+    }
+  }
+  if(!file_name.empty())
+  {
+    redirectOutputToFile(file_name); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+  }
+  return findRedirect;
+}
+
 int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -207,7 +255,7 @@ int main(int argc, char *argv[]) {
   while (true)
   {
     // Uncomment this block to pass the first stage
-    std::cout << "$ ";
+    print("$ ");
     std::string input;
     std::getline(std::cin, input);
     if(input == "exit")
@@ -228,14 +276,14 @@ int main(int argc, char *argv[]) {
 
           argv.push_back(nullptr); // obligatoire
 
-          pid_t pid = fork(); 
+          pid_t pid = fork(); //on demarre un autre processus enfant
           if(pid == 0)
           {
-            execvp(argv[0], argv.data());
-            perror("execvp");
-            exit(1);
+            execvp(argv[0], argv.data()); //si on est dans l'enfant, on lance le processus dans ce dernier
+            perror("execvp");//si execvp à echoué, cette ligne serait atteinte
+            exit(1); //on quitte alors le processus enfant
           } else {
-            waitpid(pid,nullptr,0);
+            waitpid(pid,nullptr,0); //si on est dans le parent , on attent que l'enfant termine sont processus
           }
       }
       continue;
@@ -252,24 +300,24 @@ int main(int argc, char *argv[]) {
         std::vector<std::string> echoMsgElements = getEchoElements(words[1]);
         for(std::string element : echoMsgElements)
         {
-            std::cout << element << " ";
+            print(element+" ");
         }
-        std::cout << std::endl;
+        print("\n");
       }
       else if(words[0] == "type")
       {
          if(isIntegreCmd(words[1]))
          {
-            std::cout << words[1] << " is a shell builtin" << std::endl;
+            println(words[1]+" is a shell builtin");
          }
          else
          {
             std::string pathDirWhereFoundCmd;
             bool foundCmd = findCustomCmd(words[1],pathDirWhereFoundCmd);
             if(foundCmd)
-                std::cout << words[1] << " is "<< pathDirWhereFoundCmd<<"/"<<words[1]<< std::endl;
+                println(words[1]+" is "+pathDirWhereFoundCmd+"/"+words[1]);
             else// si on a pas trouvé le fichier
-               std::cout << words[1] << ": not found" << std::endl;
+               printError (words[1]+": not found");
          }
       }
       else if(words[0] == "pwd")
@@ -277,7 +325,7 @@ int main(int argc, char *argv[]) {
          char cwd[PATH_MAX];
          if(getcwd(cwd,sizeof(cwd)) != NULL)
          {
-            std::cout << cwd << std::endl;
+            println(cwd);
          }
       }
       else if(words[0] == "cd")
@@ -301,7 +349,7 @@ int main(int argc, char *argv[]) {
         }
         if(chdir(pathToGo)) //si le chemin spécifier après recherche est invalide
         {
-          std::cerr << "cd: "<<words[1]<<": No such file or directory" << std::endl;
+          printError("cd: "+words[1]+": No such file or directory");
         }
       }
       else
@@ -312,12 +360,12 @@ int main(int argc, char *argv[]) {
           system(input.c_str());
         }
         else
-           std::cout << input << ": command not found" << std::endl;
+           printError(input+": command not found");
       }
     }
     else 
     {
-        std::cout << input << ": command not found" << std::endl;
+        printError(input+": command not found");
     }
   }
   return 0;
