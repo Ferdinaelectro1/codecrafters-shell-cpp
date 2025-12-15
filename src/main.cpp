@@ -261,6 +261,11 @@ int main(int argc, char *argv[]) {
     if(input == "exit")
       break;
 
+    /**
+     * Ceci gère le : > out.txt
+     */
+    findRedirectOutput(input); //on cherche si il y a une redirection de sortie .
+
     size_t pos,begin = 0;
     std::vector<std::string> words;
 
