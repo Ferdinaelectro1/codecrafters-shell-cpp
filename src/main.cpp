@@ -255,13 +255,17 @@ bool findRedirectOutput(std::string& cmd)
   std::string file_name;
   std::string error_file_name;
   bool appendInFile = false;
+  bool ignoreNextGuillement = false;//ce flag permet d'ignorer le second guillements en cas d'append, pour eviter les problèmes
   for(int i = 0; i < cmd.size() ; i++)
   {
     if(cmd[i] == '>')
     {
+      if(ignoreNextGuillement)
+         continue;//on ignore le second guillements
       //on trouve 2 guillements >>
       if(cmd[i+1] == '>') {
         appendInFile = true;
+        ignoreNextGuillement = true;
       }
       if(cmd[i-1] == '2')
       {
@@ -286,7 +290,6 @@ bool findRedirectOutput(std::string& cmd)
     //si c'est une redirection d'erreur, on redirige même la sortie stdout vers le fichier d'erreur 
     if(findRedirectError)
     {
-      //redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile);
       redirectOutputToFile(file_name,STDERR_FILENO,appendInFile); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
     }
   }
