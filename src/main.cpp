@@ -283,7 +283,7 @@ bool findRedirectOutput(std::string& cmd)
     if(findRedirect)
       redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
     if(findRedirectError)
-      redirectOutputToFile(file_name,STDERR_FILENO); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+      redirectOutputToFile(file_name,STDERR_FILENO,appendInFile); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
 
   }
   /**
@@ -295,7 +295,7 @@ bool findRedirectOutput(std::string& cmd)
     int pos = cmd.find('>',0);
     cmd = cmd.substr(0,pos - 1);
   }
-  return findRedirect;
+  return findRedirect | findRedirectError;
 }
 
 int main(int argc, char *argv[]) {
