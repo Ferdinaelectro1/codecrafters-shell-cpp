@@ -217,10 +217,10 @@ void printError(const std::string& content)
   write(STDERR_FILENO,"\n",1);
 }
 
-void redirectOutputToFile(const std::string& file_name)
+void redirectOutputToFile(const std::string& file_name,int fd_Who_Redirect)
 {
   int fd = open(file_name.c_str(),O_CREAT|O_WRONLY|O_TRUNC,0644);//descripteur de la sortie vers un fichier
-  dup2(fd,1); //on traduit la sortie 1 , sortie standard, comme sortie vers le fichier, pas le terminal
+  dup2(fd,STDOUT_FILENO); //on traduit la sortie 1 , sortie standard, comme sortie vers le fichier, pas le terminal
   close(fd);
 }
 
@@ -247,24 +247,41 @@ void runCmd(std::vector<std::string>& cmdAndArgs)
 bool findRedirectOutput(std::string& cmd)
 {
   bool findRedirect = false;
+  bool findRedirectError = false;
   std::string file_name;
-  for(char c : cmd)
+  std::string error_file_name;
+  for(int i = 0; i < cmd.size() ; i++)
   {
-    if(c == '>')
+    if(cmd[i] == '>')
     {
-      findRedirect = true;
+      if(cmd[i-1] == '2')
+      {
+        findRedirectError = true; //la redirection d'erreur a été detecté 2>
+        findRedirect = false;
+        continue;
+      }
+      findRedirect = true; // si il n'y a pas de 2 , c'est qu'on ne redirige pas la sortie standard d'erreur
       continue;
     }
-    if(findRedirect && c != ' ')
+    if((findRedirect || findRedirectError) && cmd[i] != ' ')
     {
-      file_name += c;
+      file_name += cmd[i];
     }
   }
   if(!file_name.empty())
   {
-    redirectOutputToFile(file_name); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+    //on fonction de la sortie , on redirige vers le fd concerné
+    if(findRedirect)
+      redirectOutputToFile(file_name,1); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+    if(findRedirectError)
+      redirectOutputToFile(file_name,2); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
+
   }
-  if(findRedirect)
+  /**
+   * Si il y a une redirection on supprime la chaine qui concerne la redirection de la commande
+   * afin de garder la commande propre. Ex:  echo bro > out.txt donne echo bro
+   */
+  if(findRedirect | findRedirectError)
   {
     int pos = cmd.find('>',0);
     cmd = cmd.substr(0,pos - 1);
@@ -287,11 +304,12 @@ int main(int argc, char *argv[]) {
       break;
 
     /**
-     * on enregistre le descipteur pour le shell afin de pouvoir le restaurer vers le terminal après
+     * on creé un autre descipteur pour le terminal afin de pouvoir le restaurer vers le terminal après
      */
+    int saved_terminal_error_fd = dup(STDERR_FILENO);
     int saved_terminal_fd = dup(STDOUT_FILENO);  
     /**
-     * Ceci gère le : > out.txt
+     * Ceci gère le : > out.txt 
      */
     findRedirectOutput(input); //on cherche si il y a une redirection de sortie .
 
@@ -390,8 +408,10 @@ int main(int argc, char *argv[]) {
     /**
      * On restaure le descripteur vers la sortie du terminal pour la seconde commande
      */
+    dup2(saved_terminal_error_fd,STDERR_FILENO);
     dup2(saved_terminal_fd,STDOUT_FILENO);
     close(saved_terminal_fd);
+    close(saved_terminal_error_fd);
   }
   return 0;
 }
