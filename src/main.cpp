@@ -286,7 +286,7 @@ bool findRedirectOutput(std::string& cmd)
     //si c'est une redirection d'erreur, on redirige même la sortie stdout vers le fichier d'erreur 
     if(findRedirectError)
     {
-      redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile);
+      //redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile);
       redirectOutputToFile(file_name,STDERR_FILENO,appendInFile); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
     }
   }
