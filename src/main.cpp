@@ -224,6 +224,26 @@ void redirectOutputToFile(const std::string& file_name)
   close(fd);
 }
 
+void runCmd(std::vector<std::string>& cmdAndArgs)
+{
+  std::vector<char*> argv;
+  for (auto& s : cmdAndArgs) {
+      argv.push_back(const_cast<char*>(s.c_str()));
+  }
+
+  argv.push_back(nullptr); // obligatoire
+
+  pid_t pid = fork(); //on demarre un autre processus enfant
+  if(pid == 0)
+  {
+    execvp(argv[0], argv.data()); //si on est dans l'enfant, on lance le processus dans ce dernier
+    perror("execvp");//si execvp à echoué, cette ligne serait atteinte
+    exit(1); //on quitte alors le processus enfant
+  } else {
+    waitpid(pid,nullptr,0); //si on est dans le parent , on attent que l'enfant termine sont processus
+  }
+}
+
 bool findRedirectOutput(std::string& cmd)
 {
   bool findRedirect = false;
@@ -267,6 +287,10 @@ int main(int argc, char *argv[]) {
       break;
 
     /**
+     * on enregistre le descipteur pour le shell afin de pouvoir le restaurer vers le terminal après
+     */
+    int saved_terminal_fd = dup(STDOUT_FILENO);  
+    /**
      * Ceci gère le : > out.txt
      */
     findRedirectOutput(input); //on cherche si il y a une redirection de sortie .
@@ -279,22 +303,7 @@ int main(int argc, char *argv[]) {
       std::vector<std::string> exeAndArgs = getExecAndArgs(input);
       if (findCustomCmdWithNoPath(exeAndArgs[0]))
       {
-          std::vector<char*> argv;
-          for (auto& s : exeAndArgs) {
-              argv.push_back(const_cast<char*>(s.c_str()));
-          }
-
-          argv.push_back(nullptr); // obligatoire
-
-          pid_t pid = fork(); //on demarre un autre processus enfant
-          if(pid == 0)
-          {
-            execvp(argv[0], argv.data()); //si on est dans l'enfant, on lance le processus dans ce dernier
-            perror("execvp");//si execvp à echoué, cette ligne serait atteinte
-            exit(1); //on quitte alors le processus enfant
-          } else {
-            waitpid(pid,nullptr,0); //si on est dans le parent , on attent que l'enfant termine sont processus
-          }
+        runCmd(exeAndArgs);
       }
       continue;
     }
@@ -377,6 +386,12 @@ int main(int argc, char *argv[]) {
     {
         printError(input+": command not found");
     }
+
+    /**
+     * On restaure le descripteur vers la sortie du terminal pour la seconde commande
+     */
+    dup2(saved_terminal_fd,STDOUT_FILENO);
+    close(saved_terminal_fd);
   }
   return 0;
 }
