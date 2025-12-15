@@ -259,15 +259,15 @@ bool findRedirectOutput(std::string& cmd)
   {
     if(cmd[i] == '>')
     {
+      //on trouve 2 guillements >>
+      if(cmd[i+1] == '>') {
+        appendInFile = true;
+      }
       if(cmd[i-1] == '2')
       {
         findRedirectError = true; //la redirection d'erreur a été detecté 2>
         findRedirect = false;
         continue;
-      }
-      //on trouve 2 guillements >>
-      else if(cmd[i+1] == '>') {
-        appendInFile = true;
       }
       findRedirect = true; // si il n'y a pas de 2 , c'est qu'on ne redirige pas la sortie standard d'erreur
       continue;
@@ -286,8 +286,7 @@ bool findRedirectOutput(std::string& cmd)
     //si c'est une redirection d'erreur, on redirige même la sortie stdout vers le fichier d'erreur 
     if(findRedirectError)
     {
-      std::cout << "passé" << std::endl;
-      redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile);
+      //redirectOutputToFile(file_name,STDOUT_FILENO,appendInFile);
       redirectOutputToFile(file_name,STDERR_FILENO,appendInFile); //si on trouve le nom du fichier on redirige la sortie vers ce fichier
     }
   }
