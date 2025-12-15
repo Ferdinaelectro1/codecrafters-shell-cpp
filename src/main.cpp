@@ -220,7 +220,7 @@ void printError(const std::string& content)
 void redirectOutputToFile(const std::string& file_name,int fd_Who_Redirect)
 {
   int fd = open(file_name.c_str(),O_CREAT|O_WRONLY|O_TRUNC,0644);//descripteur de la sortie vers un fichier
-  dup2(fd,STDOUT_FILENO); //on traduit la sortie 1 , sortie standard, comme sortie vers le fichier, pas le terminal
+  dup2(fd,fd_Who_Redirect); //on traduit la sortie 1 , sortie standard, comme sortie vers le fichier, pas le terminal
   close(fd);
 }
 
