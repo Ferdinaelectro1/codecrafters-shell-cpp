@@ -323,6 +323,7 @@ std::string findautoCompleteCmd(const std::string& InputCmd)
      if(findNext)
      {
       autoCpltContent += cmd[cmd.size() - 1];
+      autoCpltContent += ' ';
       return autoCpltContent;
      }
      findNext = true;
