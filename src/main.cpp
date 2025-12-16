@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <limits>
 #include <filesystem>
+#include <termios.h>
 
 namespace fs = std::filesystem;
 
@@ -305,6 +306,77 @@ bool findRedirectOutput(std::string& cmd)
   return findRedirect | findRedirectError;
 }
 
+std::string findautoCompleteCmd(std::string& InputCmd)
+{
+  std::string autoCpltContent = "";
+  bool findNext = true;
+  for(std::string cmd : integre_cmds) //on parcours toutes les commande builttin
+  {
+     for(int i = 0; i < cmd.size() - 1; i++)
+     {
+        if(cmd[i] != InputCmd[i])
+        {
+          findNext = false;
+          break;
+        }
+     }
+     if(findNext)
+     {
+      autoCpltContent += cmd[cmd.size() - 1];
+      return autoCpltContent;
+     }
+     findNext = true;
+  }
+  return autoCpltContent;
+}
+
+std::string readCmd()
+{
+  /**
+   * Désactivation du mode canonique du terminal afin de detecter les caractères spéciaux
+   * ex :  tab , espace, ech ,...etc
+  */
+  termios old,newt;
+  tcgetattr(STDIN_FILENO,&old);
+  newt = old;
+  newt.c_lflag &= ~(ICANON | ECHO); //Pas canonique , pas echo
+  tcsetattr(STDIN_FILENO,TCSANOW,&newt);
+
+  //Lecture des caractères
+  std::string buffer;
+  char c ;
+  int pos = 0;
+  while(1)
+  {
+    read(STDIN_FILENO,&c,1);
+    if(c == '\n')
+    {
+      tcsetattr(STDIN_FILENO,TCSANOW,&old);//on quitte le mode canonique
+      write(STDOUT_FILENO,"\n",1); //affiche le retour à la ligne
+      return buffer;
+    }
+    else if(c == '\t') //touch tab
+    {
+      std::string autoCompleteContent = findautoCompleteCmd(buffer);
+      write(STDOUT_FILENO,autoCompleteContent.c_str(),autoCompleteContent.size());
+    }
+    else if(c == 127) //backspace
+    {
+      buffer.pop_back();//on supprime le dernier caractère
+      /**
+       * efface le caratère dans le terminal . Le \\b recule le curseur d'un caractère 
+       * ' ' , ajoute un espace , et le dernier \\b recule encore le curseur d'un caratère
+       */
+      write(STDOUT_FILENO,"\b \b",3); 
+    }
+    else 
+    {
+      buffer += c;
+      write(STDOUT_FILENO,&c,1);
+    }
+  }
+}
+
 int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -315,7 +387,7 @@ int main(int argc, char *argv[]) {
     // Uncomment this block to pass the first stage
     print("$ ");
     std::string input;
-    std::getline(std::cin, input);
+    input = readCmd();
     if(input == "exit")
       break;
 
