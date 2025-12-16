@@ -306,7 +306,7 @@ bool findRedirectOutput(std::string& cmd)
   return findRedirect | findRedirectError;
 }
 
-std::string findautoCompleteCmd(std::string& InputCmd)
+std::string findautoCompleteCmd(const std::string& InputCmd)
 {
   std::string autoCpltContent = "";
   bool findNext = true;
@@ -358,6 +358,7 @@ std::string readCmd()
     else if(c == '\t') //touch tab
     {
       std::string autoCompleteContent = findautoCompleteCmd(buffer);
+      buffer += autoCompleteContent;
       write(STDOUT_FILENO,autoCompleteContent.c_str(),autoCompleteContent.size());
     }
     else if(c == 127) //backspace
