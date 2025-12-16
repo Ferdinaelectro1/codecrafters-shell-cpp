@@ -328,6 +328,7 @@ std::string findautoCompleteCmd(const std::string& InputCmd)
      }
      findNext = true;
   }
+  write(STDOUT_FILENO,"\a",1);
   return autoCpltContent;
 }
 
@@ -379,6 +380,11 @@ std::string readCmd()
   }
 }
 
+void removeEndSpaceIncmd(std::string &cmd)
+{
+
+}
+
 int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -390,6 +396,8 @@ int main(int argc, char *argv[]) {
     print("$ ");
     std::string input;
     input = readCmd();
+    removeEndSpaceIncmd(input);
+    //implémenter la suppression d'espace en fin de commande
     if(input == "exit")
       break;
 
@@ -484,7 +492,7 @@ int main(int argc, char *argv[]) {
         std::string pathDirWhereFoundCmd;
         if(findCustomCmd(words[0],pathDirWhereFoundCmd))
         {
-          system(input.c_str());
+          system(input.c_str()); //à changer
         }
         else
            printError(input+": command not found");
