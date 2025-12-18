@@ -340,7 +340,7 @@ std::vector<std::string> getAllPathCmd()
 std::string findautoCompleteCmd(const std::string& InputCmd)
 {
   std::string autoCpltContent = "";
-  bool findNext = true;
+  bool findNext = false;
   std::vector<std::string> customCmdAll = getAllPathCmd();
   for(std::string cmd : integre_cmds) //on parcours toutes les commande builttin et on les ajoutes au commande
   {
@@ -349,23 +349,23 @@ std::string findautoCompleteCmd(const std::string& InputCmd)
 
   for(std::string cmd : customCmdAll)
   {
-    bool hasBoucleExecude = false;//le fameux bug ihiii (evite les commandes à un seul caractère . ex : .)
-     for(int i = 0; i < cmd.size() - 1 && i < InputCmd.size(); i++) //on se rassure de la taille adéquat des chaines
+     /**
+      * On coupe la commande pour quelle soit à la même taille que l'entrée .
+      * ex : clear et input = clea donc on a : truncCmd = clear
+      * ex: lsof et input = exi donc on obtient : truncCmd = lso, et on fait la comparaison direct
+      */
+     std::string truncCmd = cmd.substr(0,InputCmd.size());
+     if(truncCmd == InputCmd)
      {
-        if(cmd[i] != InputCmd[i])
-        {
-          findNext = false;
-          break;
-        }
-        hasBoucleExecude = true;
-     }
-     if(findNext && hasBoucleExecude)
+      findNext = true;
+     }     
+     if(findNext)
      {
       autoCpltContent += cmd[cmd.size() - 1];
+      //std::cout << "cmd = "<< cmd << std::endl;
       autoCpltContent += ' ';
       return autoCpltContent;
      }
-     findNext = true;
   }
   write(STDOUT_FILENO,"\a",1);
   return autoCpltContent;
