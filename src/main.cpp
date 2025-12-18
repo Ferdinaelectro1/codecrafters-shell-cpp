@@ -1,3 +1,5 @@
+//By ATI Ferdinand 
+// Email : atiferdinand31@gmail.com
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -306,21 +308,58 @@ bool findRedirectOutput(std::string& cmd)
   return findRedirect | findRedirectError;
 }
 
+std::vector<std::string> getAllPathCmd()
+{
+  std::vector<std::string> allCmds;
+  //tout les chemins dans le path
+  const char* chemin = std::getenv("PATH");
+  std::vector<std::string> pathDirs = getPathDirectories(chemin); //on recupère tout les chemins
+  
+  //pour chaque chemin
+  for(std::string dir : pathDirs)
+  {
+      DIR *d;
+      struct dirent *dirt;
+      d = opendir(dir.c_str());
+      if(d)
+      {
+        while ((dirt = readdir(d)) != NULL)
+        {
+            std::string fullPath =  dir+"/"+dirt->d_name;
+            if(access(fullPath.c_str(),X_OK) == 0) //si c'est un executable
+            {
+              allCmds.push_back(dirt->d_name);
+            }
+        }
+      }
+      closedir(d);//fermer le dossier 
+  }
+  return allCmds;
+}
+
 std::string findautoCompleteCmd(const std::string& InputCmd)
 {
   std::string autoCpltContent = "";
   bool findNext = true;
-  for(std::string cmd : integre_cmds) //on parcours toutes les commande builttin
+  std::vector<std::string> customCmdAll = getAllPathCmd();
+  for(std::string cmd : integre_cmds) //on parcours toutes les commande builttin et on les ajoutes au commande
   {
-     for(int i = 0; i < cmd.size() - 1; i++)
+    customCmdAll.insert(customCmdAll.begin(),cmd); //on ajoute les builltins au début
+  }
+
+  for(std::string cmd : customCmdAll)
+  {
+    bool hasBoucleExecude = false;//le fameux bug ihiii (evite les commandes à un seul caractère . ex : .)
+     for(int i = 0; i < cmd.size() - 1 && i < InputCmd.size(); i++) //on se rassure de la taille adéquat des chaines
      {
         if(cmd[i] != InputCmd[i])
         {
           findNext = false;
           break;
         }
+        hasBoucleExecude = true;
      }
-     if(findNext)
+     if(findNext && hasBoucleExecude)
      {
       autoCpltContent += cmd[cmd.size() - 1];
       autoCpltContent += ' ';
@@ -365,12 +404,15 @@ std::string readCmd()
     }
     else if(c == 127) //backspace
     {
-      buffer.pop_back();//on supprime le dernier caractère
-      /**
-       * efface le caratère dans le terminal . Le \\b recule le curseur d'un caractère 
-       * ' ' , ajoute un espace , et le dernier \\b recule encore le curseur d'un caratère
-       */
-      write(STDOUT_FILENO,"\b \b",3); 
+      if(!buffer.empty())
+      {
+        buffer.pop_back();//on supprime le dernier caractère
+        /**
+         * efface le caratère dans le terminal . Le \\b recule le curseur d'un caractère 
+         * ' ' , ajoute un espace , et le dernier \\b recule encore le curseur d'un caratère
+         */
+        write(STDOUT_FILENO,"\b \b",3); 
+      }
     }
     else 
     {
@@ -382,7 +424,13 @@ std::string readCmd()
 
 void removeEndSpaceIncmd(std::string &cmd)
 {
-
+  for(int i  =  cmd.size() - 1; i >= 0; i--)
+  {
+    if(cmd[i] == ' ')
+     cmd.pop_back();
+    else
+     break;
+  }
 }
 
 int main(int argc, char *argv[]) {
@@ -397,6 +445,7 @@ int main(int argc, char *argv[]) {
     std::string input;
     input = readCmd();
     removeEndSpaceIncmd(input);
+    if(input.empty()) continue;//si commande vide
     //implémenter la suppression d'espace en fin de commande
     if(input == "exit")
       break;
