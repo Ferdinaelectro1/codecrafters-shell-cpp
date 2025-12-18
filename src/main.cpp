@@ -359,10 +359,9 @@ std::string findautoCompleteCmd(const std::string& InputCmd)
      {
       findNext = true;
      }     
-     if(findNext)
+     if(findNext && (cmd.size() > InputCmd.size()))
      {
-      autoCpltContent += cmd[cmd.size() - 1];
-      //std::cout << "cmd = "<< cmd << std::endl;
+      autoCpltContent += cmd.substr(InputCmd.size(),cmd.size() - truncCmd.size()); //on retourne le reste de la chaine de la commande reel
       autoCpltContent += ' ';
       return autoCpltContent;
      }
