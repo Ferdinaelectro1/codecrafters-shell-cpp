@@ -21,7 +21,7 @@ namespace fs = std::filesystem;
 bool restartGetCmd = false;
 
 const std::string integre_cmds[] = {
-  "echo","exit","type","pwd","cd"
+  "echo","exit","type","pwd","cd","wxita"
 };
 
 const char echapChar[] = {
@@ -417,9 +417,19 @@ std::string readCmd(std::string optionalInitBuf = "")
     else if(c == '\t') //touch tab
     {
       numbrOfClic++; 
+      std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
       if(numbrOfClic == 1)
       {
-        write(STDOUT_FILENO,"\a",1); //sonner
+        if(autoCompleteContents.size() == 1) //si c'est juste une seule commande on a trouvé on fait l'autocomplétion
+        {
+          std::string truncCmd = autoCompleteContents[0].substr(0,buffer.size()); //on extrait la partie que le user a déjà saisi
+          std::string restOfCmd = autoCompleteContents[0].substr(buffer.size(),autoCompleteContents[0].size() - truncCmd.size()); //on retourne le reste de la commande reel
+          restOfCmd += ' '; //ajout un espace devant l'autocomplétion
+          buffer += restOfCmd;
+          write(STDOUT_FILENO,restOfCmd.c_str(),restOfCmd.size());
+        } else {
+          write(STDOUT_FILENO,"\a",1); //sonner
+        }
       }
       else if(numbrOfClic == 2)
       {
@@ -429,7 +439,6 @@ std::string readCmd(std::string optionalInitBuf = "")
         buffer += autoCompleteContents[0];
         write(STDOUT_FILENO,autoCompleteContents[0].c_str(),autoCompleteContents[0].size());
       } */ //garder pour le moment
-       std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
        printOnOneLine(autoCompleteContents);
       numbrOfClic = 0;
       restartGetCmd = true;
