@@ -208,7 +208,7 @@ std::vector<std::string> getExecAndArgs(const std::string& cmd)
 }
 
 bool hasDuplicates(const std::vector<std::string>& vec) {
-    if(vec.empty()) return true; // ou false selon ton besoin
+    if(vec.empty()) return false; // ou false selon ton besoin
     const std::string& first = vec[0];
     for(const auto& s : vec) {
         if(s != first) return false;
@@ -391,8 +391,9 @@ std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
       autoCpltContent.push_back(cmd);
      }
   }
-  std::sort(autoCpltContent.begin(),autoCpltContent.end()); //ordonner les éléments de A-Z
-  //write(STDOUT_FILENO,"\a",1); //sonner , aucun complétion trouvé
+  if(!autoCpltContent.empty())
+    std::sort(autoCpltContent.begin(),autoCpltContent.end()); //ordonner les éléments de A-Z
+  write(STDOUT_FILENO,"\a",1); //sonner , aucun complétion trouvé
   return autoCpltContent;
 }
 
@@ -437,7 +438,8 @@ std::string readCmd(std::string optionalInitBuf = "")
           restOfCmd += ' '; //ajout un espace devant l'autocomplétion
           buffer += restOfCmd;
           write(STDOUT_FILENO,restOfCmd.c_str(),restOfCmd.size());
-        } else {
+        } 
+        else {
           write(STDOUT_FILENO,"\a",1); //sonner
         }
       }
