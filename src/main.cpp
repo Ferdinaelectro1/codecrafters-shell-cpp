@@ -14,6 +14,7 @@
 #include <limits>
 #include <filesystem>
 #include <algorithm>
+#include <set>
 #include <termios.h>
 
 namespace fs = std::filesystem;
@@ -204,6 +205,15 @@ std::vector<std::string> getExecAndArgs(const std::string& cmd)
   args.push_back(cmd.substr(begin,pos-1)); //extrait la chaine en ignorant le " donc -1
   args.push_back(cmd.substr(pos + 2,cmd.size())); //extrait la suite en ignore le " et l'espace qui s'en suit. donc +2
   return args;
+}
+
+bool hasDuplicates(const std::vector<std::string>& vec) {
+    if(vec.empty()) return true; // ou false selon ton besoin
+    const std::string& first = vec[0];
+    for(const auto& s : vec) {
+        if(s != first) return false;
+    }
+    return true;
 }
 
 void print(const std::string& content)
@@ -420,7 +430,7 @@ std::string readCmd(std::string optionalInitBuf = "")
       std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
       if(numbrOfClic == 1)
       {
-        if(autoCompleteContents.size() == 1) //si c'est juste une seule commande on a trouvé on fait l'autocomplétion
+        if((autoCompleteContents.size() == 1) || hasDuplicates(autoCompleteContents)) //si c'est juste une seule commande on a trouvé on fait l'autocomplétion
         {
           std::string truncCmd = autoCompleteContents[0].substr(0,buffer.size()); //on extrait la partie que le user a déjà saisi
           std::string restOfCmd = autoCompleteContents[0].substr(buffer.size(),autoCompleteContents[0].size() - truncCmd.size()); //on retourne le reste de la commande reel
