@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <limits>
 #include <filesystem>
+#include <algorithm>
 #include <termios.h>
 
 namespace fs = std::filesystem;
@@ -380,6 +381,7 @@ std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
       autoCpltContent.push_back(cmd);
      }
   }
+  std::sort(autoCpltContent.begin(),autoCpltContent.end()); //ordonner les éléments de A-Z
   //write(STDOUT_FILENO,"\a",1); //sonner , aucun complétion trouvé
   return autoCpltContent;
 }
