@@ -17,6 +17,8 @@
 
 namespace fs = std::filesystem;
 
+bool restartGetCmd = false;
+
 const std::string integre_cmds[] = {
   "echo","exit","type","pwd","cd"
 };
@@ -220,6 +222,17 @@ void printError(const std::string& content)
   write(STDERR_FILENO,"\n",1);
 }
 
+void printOnOneLine(const std::vector<std::string>& elements)
+{
+  write(STDOUT_FILENO,"\n",1);
+  for(std::string element : elements)
+  {
+    write(STDOUT_FILENO,element.c_str(),element.size());
+    write(STDOUT_FILENO,"  ",2);
+  }
+  write(STDOUT_FILENO,"\n",1);
+}
+
 void redirectOutputToFile(const std::string& file_name,int fd_Who_Redirect,bool append = false)
 {
   int fd;
@@ -337,9 +350,9 @@ std::vector<std::string> getAllPathCmd()
   return allCmds;
 }
 
-std::string findautoCompleteCmd(const std::string& InputCmd)
+std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
 {
-  std::string autoCpltContent = "";
+  std::vector<std::string> autoCpltContent;
   bool findNext = false;
   std::vector<std::string> customCmdAll = getAllPathCmd();
   for(std::string cmd : integre_cmds) //on parcours toutes les commande builttin et on les ajoutes au commande
@@ -349,6 +362,7 @@ std::string findautoCompleteCmd(const std::string& InputCmd)
 
   for(std::string cmd : customCmdAll)
   {
+    findNext = false;
      /**
       * On coupe la commande pour quelle soit à la même taille que l'entrée .
       * ex : clear et input = clea donc on a : truncCmd = clear
@@ -361,16 +375,16 @@ std::string findautoCompleteCmd(const std::string& InputCmd)
      }     
      if(findNext && (cmd.size() > InputCmd.size()))
      {
-      autoCpltContent += cmd.substr(InputCmd.size(),cmd.size() - truncCmd.size()); //on retourne le reste de la chaine de la commande reel
-      autoCpltContent += ' ';
-      return autoCpltContent;
+      //std::string content = cmd.substr(InputCmd.size(),cmd.size() - truncCmd.size()); //on retourne le reste de la chaine de la commande reel
+      //content += ' ';
+      autoCpltContent.push_back(cmd);
      }
   }
-  write(STDOUT_FILENO,"\a",1);
+  //write(STDOUT_FILENO,"\a",1); //sonner , aucun complétion trouvé
   return autoCpltContent;
 }
 
-std::string readCmd()
+std::string readCmd(std::string optionalInitBuf = "")
 {
   /**
    * Désactivation du mode canonique du terminal afin de detecter les caractères spéciaux
@@ -383,9 +397,12 @@ std::string readCmd()
   tcsetattr(STDIN_FILENO,TCSANOW,&newt);
 
   //Lecture des caractères
+  restartGetCmd = false;//toujours l'init à false
   std::string buffer;
+  buffer += optionalInitBuf;
   char c ;
   int pos = 0;
+  int numbrOfClic = 0;
   while(1)
   {
     read(STDIN_FILENO,&c,1);
@@ -397,9 +414,25 @@ std::string readCmd()
     }
     else if(c == '\t') //touch tab
     {
-      std::string autoCompleteContent = findautoCompleteCmd(buffer);
-      buffer += autoCompleteContent;
-      write(STDOUT_FILENO,autoCompleteContent.c_str(),autoCompleteContent.size());
+      numbrOfClic++; 
+      if(numbrOfClic == 1)
+      {
+        write(STDOUT_FILENO,"\a",1); //sonner
+      }
+      else if(numbrOfClic == 2)
+      {
+/*       std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
+      if(autoCompleteContents.size() == 1) //si c'est une seule chose qui a été trouvé pour autocompléter
+      {
+        buffer += autoCompleteContents[0];
+        write(STDOUT_FILENO,autoCompleteContents[0].c_str(),autoCompleteContents[0].size());
+      } */ //garder pour le moment
+       std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
+       printOnOneLine(autoCompleteContents);
+      numbrOfClic = 0;
+      restartGetCmd = true;
+      break;
+      }
     }
     else if(c == 127) //backspace
     {
@@ -419,6 +452,8 @@ std::string readCmd()
       write(STDOUT_FILENO,&c,1);
     }
   }
+  tcsetattr(STDIN_FILENO,TCSANOW,&old);
+  return buffer;
 }
 
 void removeEndSpaceIncmd(std::string &cmd)
@@ -443,6 +478,18 @@ int main(int argc, char *argv[]) {
     print("$ ");
     std::string input;
     input = readCmd();
+    /**
+     * si une demande de resaisit a été émis , lors de la recup des cmd (flag restartGetCmd actif ) 
+     * alors on reaffiche le curseur et l'ancienne saisi , puis on fournit l'ancienne saisi 
+     * au lecteur de commande afin de se baser sur ça pour allow au user de terminer sa commande,
+     * après qu'il est vu les possibilitées.
+     */
+    while (restartGetCmd) 
+    {
+      print("$ ");
+      print(input);
+      input = readCmd(input);
+    } 
     removeEndSpaceIncmd(input);
     if(input.empty()) continue;//si commande vide
     //implémenter la suppression d'espace en fin de commande
