@@ -426,7 +426,6 @@ std::string readCmd(std::string optionalInitBuf = "")
           std::string restOfCmd = autoCompleteContents[0].substr(buffer.size(),autoCompleteContents[0].size() - truncCmd.size()); //on retourne le reste de la commande reel
           restOfCmd += ' '; //ajout un espace devant l'autocomplétion
           buffer += restOfCmd;
-          print("passé");
           write(STDOUT_FILENO,restOfCmd.c_str(),restOfCmd.size());
         } else {
           write(STDOUT_FILENO,"\a",1); //sonner
