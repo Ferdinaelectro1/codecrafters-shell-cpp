@@ -470,6 +470,7 @@ std::string readCmd(std::string optionalInitBuf = "")
             std::string lcp = getLongCommonPrefix(autoCompleteContents); 
             if(!lcp.empty()) //si il y a un lcp (long commun préfix)
             {
+              write(STDOUT_FILENO,"\a",1);
               std::string truncCmd = lcp.substr(0,buffer.size()); //on extrait la partie que le user a déjà saisi
               std::string restOfCmd = lcp.substr(buffer.size(),autoCompleteContents[0].size() - truncCmd.size()); //on retourne le reste de la commande reel
               buffer += restOfCmd;
