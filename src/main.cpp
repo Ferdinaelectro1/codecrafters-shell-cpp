@@ -22,7 +22,7 @@ namespace fs = std::filesystem;
 bool restartGetCmd = false;
 
 const std::string integre_cmds[] = {
-  "echo","exit","type","pwd","cd","wxita"
+  "echo","exit","type","pwd","cd","zxxa","zxxa_dj","zxxa_dj_as","zxxa_dj_as_mp","zxxa_dj_as_mp_ka"
 };
 
 const char echapChar[] = {
@@ -207,13 +207,12 @@ std::vector<std::string> getExecAndArgs(const std::string& cmd)
   return args;
 }
 
-bool hasDuplicates(const std::vector<std::string>& vec) {
-    if(vec.empty()) return false; // ou false selon ton besoin
-    const std::string& first = vec[0];
-    for(const auto& s : vec) {
-        if(s != first) return false;
-    }
-    return true;
+void removeDuplicates(std::vector<std::string> &vec) {
+    // Utiliser un set pour filtrer les doublons
+    std::set<std::string> uniqueElements(vec.begin(), vec.end());
+
+    // Remplacer le contenu du vector par les éléments uniques
+    vec.assign(uniqueElements.begin(), uniqueElements.end());
 }
 
 void print(const std::string& content)
@@ -361,6 +360,24 @@ std::vector<std::string> getAllPathCmd()
   return allCmds;
 }
 
+std::string getLongCommonPrefix(const std::vector<std::string>& matchs)
+{
+  if(matchs.empty()) return "";
+  const std::string& first = matchs[0];
+  size_t lcpLength = first.size();
+  for (size_t i = 1; i < matchs.size(); ++i) {
+      const std::string& word = matchs[i];
+      lcpLength = std::min(lcpLength, word.size());
+      for (size_t j = 0; j < lcpLength; ++j) {
+          if (first[j] != word[j]) {
+              lcpLength = j;
+              break;
+          }
+      }
+  }
+  return first.substr(0, lcpLength);
+}
+
 std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
 {
   std::vector<std::string> autoCpltContent;
@@ -393,7 +410,8 @@ std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
   }
   if(!autoCpltContent.empty())
     std::sort(autoCpltContent.begin(),autoCpltContent.end()); //ordonner les éléments de A-Z
-  write(STDOUT_FILENO,"\a",1); //sonner , aucun complétion trouvé
+  else
+    write(STDOUT_FILENO,"\a",1); //sonner , aucun complétion trouvé
   return autoCpltContent;
 }
 
@@ -429,32 +447,48 @@ std::string readCmd(std::string optionalInitBuf = "")
     {
       numbrOfClic++; 
       std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
+      removeDuplicates(autoCompleteContents); //supprimer toutes les commandes qui se sont dupliqué
       if(numbrOfClic == 1)
       {
-        if((autoCompleteContents.size() == 1) || hasDuplicates(autoCompleteContents)) //si c'est juste une seule commande on a trouvé on fait l'autocomplétion
+        if(autoCompleteContents.empty())
+        {
+          numbrOfClic = 0;
+        }
+        if((autoCompleteContents.size() == 1)) //si c'est juste une seule commande on a trouvé on fait l'autocomplétion
         {
           std::string truncCmd = autoCompleteContents[0].substr(0,buffer.size()); //on extrait la partie que le user a déjà saisi
           std::string restOfCmd = autoCompleteContents[0].substr(buffer.size(),autoCompleteContents[0].size() - truncCmd.size()); //on retourne le reste de la commande reel
           restOfCmd += ' '; //ajout un espace devant l'autocomplétion
           buffer += restOfCmd;
           write(STDOUT_FILENO,restOfCmd.c_str(),restOfCmd.size());
+          numbrOfClic = 0;
         } 
-        else {
-          write(STDOUT_FILENO,"\a",1); //sonner
-        }
+        else  //si on a plus qu'une commande trouvé
+        {
+          if(!autoCompleteContents.empty())
+          {
+            std::string lcp = getLongCommonPrefix(autoCompleteContents); 
+            if(!lcp.empty()) //si il y a un lcp (long commun préfix)
+            {
+              std::string truncCmd = lcp.substr(0,buffer.size()); //on extrait la partie que le user a déjà saisi
+              std::string restOfCmd = lcp.substr(buffer.size(),autoCompleteContents[0].size() - truncCmd.size()); //on retourne le reste de la commande reel
+              buffer += restOfCmd;
+              write(STDOUT_FILENO,restOfCmd.c_str(),restOfCmd.size());
+              numbrOfClic = 0;
+            }
+            else
+            {
+              write(STDOUT_FILENO,"\a",1); //premier bip avant de passer à l'affichage des commande disponible
+            }
+          } 
+        } 
       }
       else if(numbrOfClic == 2)
       {
-/*       std::vector<std::string> autoCompleteContents = findautoCompleteCmd(buffer);
-      if(autoCompleteContents.size() == 1) //si c'est une seule chose qui a été trouvé pour autocompléter
-      {
-        buffer += autoCompleteContents[0];
-        write(STDOUT_FILENO,autoCompleteContents[0].c_str(),autoCompleteContents[0].size());
-      } */ //garder pour le moment
-       printOnOneLine(autoCompleteContents);
-      numbrOfClic = 0;
-      restartGetCmd = true;
-      break;
+        printOnOneLine(autoCompleteContents);
+        numbrOfClic = 0;
+        restartGetCmd = true;
+        break;
       }
     }
     else if(c == 127) //backspace
