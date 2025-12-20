@@ -521,15 +521,24 @@ std::string readCmd(std::string optionalInitBuf = "")
   return buffer;
 }
 
-void removeEndSpaceIncmd(std::string &cmd)
+/**
+ * Suppression des espaces de début et de fin
+ */
+void trim(std::string& s)
 {
-  for(int i  =  cmd.size() - 1; i >= 0; i--)
-  {
-    if(cmd[i] == ' ')
-     cmd.pop_back();
-    else
-     break;
-  }
+    const std::string whitespace = " \t\n\r\f\v";
+
+    // Supprimer les espaces au début
+    size_t start = s.find_first_not_of(whitespace);
+    if (start == std::string::npos) {
+        s.clear(); // chaîne composée uniquement d'espaces
+        return;
+    }
+    s.erase(0, start);
+
+    // Supprimer les espaces à la fin
+    size_t end = s.find_last_not_of(whitespace);
+    s.erase(end + 1);
 }
 
 int main(int argc, char *argv[]) {
@@ -555,7 +564,7 @@ int main(int argc, char *argv[]) {
       print(input);
       input = readCmd(input);
     } 
-    removeEndSpaceIncmd(input);
+    trim(input);
     if(input.empty()) continue;//si commande vide
     //implémenter la suppression d'espace en fin de commande
     if(input == "exit")
@@ -585,9 +594,15 @@ int main(int argc, char *argv[]) {
     }
 
     pos = input.find(' ',begin);
+    if(pos != std::string::npos){
     words.push_back(input.substr(begin,pos - begin));
     words.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace après la cmd
-    
+    }
+    else
+    {
+      words.push_back(input);
+    }
+
     if(!words.empty())
     {
       if(words[0] == "echo")
@@ -652,7 +667,8 @@ int main(int argc, char *argv[]) {
         std::string pathDirWhereFoundCmd;
         if(findCustomCmd(words[0],pathDirWhereFoundCmd))
         {
-          system(input.c_str()); //à changer
+          runCmd(words);
+         // system(input.c_str()); //à changer
         }
         else
            printError(input+": command not found");
