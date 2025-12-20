@@ -375,7 +375,14 @@ std::string getLongCommonPrefix(const std::vector<std::string>& matchs)
           }
       }
   }
-  return first.substr(0, lcpLength);
+  std::string lcp = first.substr(0, lcpLength);
+
+  // Vérifier si le LCP est exactement présent dans la liste des matchs
+  if(std::find(matchs.begin(), matchs.end(), lcp) != matchs.end()) {
+      return lcp; // LCP existe dans la liste
+  }
+
+  return "";
 }
 
 std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
