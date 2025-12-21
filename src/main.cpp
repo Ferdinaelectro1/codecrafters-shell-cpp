@@ -274,6 +274,69 @@ void runCmd(std::vector<std::string>& cmdAndArgs)
   }
 }
 
+void runIntegreCmd(const std::vector<std::string>& Args)
+{
+  if(Args[0] == "echo")
+  {
+    if(Args.size() > 1){
+      std::vector<std::string> echoMsgElements = getEchoElements(Args[1]);
+      for(std::string element : echoMsgElements)
+      {
+        print(element+" ");
+      }
+      print("\n");
+    }
+  }
+  else if(Args[0] == "type")
+  {
+      if(isIntegreCmd(Args[1]))
+      {
+        println(Args[1]+" is a shell builtin");
+      }
+      else
+      {
+        std::string pathDirWhereFoundCmd;
+        bool foundCmd = findCustomCmd(Args[1],pathDirWhereFoundCmd);
+        if(foundCmd)
+            println(Args[1]+" is "+pathDirWhereFoundCmd+"/"+Args[1]);
+        else// si on a pas trouvé le fichier
+            printError (Args[1]+": not found");
+      }
+  }
+  else if(Args[0] == "pwd")
+  {
+      char cwd[PATH_MAX];
+      if(getcwd(cwd,sizeof(cwd)) != NULL)
+      {
+        println(cwd);
+      }
+  }
+  else if(Args[0] == "cd")
+  {
+    const char *pathToGo;
+    if(Args[1] == "~") //on retourne à a racine du projet
+    {
+        fs::path current_path = fs::current_path();
+        fs::path rootPath = current_path.root_directory();//recuperer le path de la racine
+        #if defined(_WIN32) || defined(_WIN64)
+          pathToGo = getenv("USERPROFILE");
+        #elif defined(__linux__) || defined(__APPLE__)
+            pathToGo = getenv("HOME");
+        #else 
+          #error "Unknow platform"
+        #endif
+    }
+    else
+    {
+      pathToGo = Args[1].c_str();
+    }
+    if(chdir(pathToGo)) //si le chemin spécifier après recherche est invalide
+    {
+      printError("cd: "+Args[1]+": No such file or directory");
+    }
+  }
+}
+
 bool findRedirectOutput(std::string& cmd)
 {
   bool findRedirect = false;
@@ -422,6 +485,41 @@ std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
   return autoCpltContent;
 }
 
+std::vector<std::string> getCmdArgs(const std::string & input)
+{
+  std::vector<std::string> Args;
+  std::stringstream ss(input);
+  std::string word;
+  bool containQuotes = false;
+  for(char c :  input)
+  {
+    if(c == '"' || c == '\''){
+      containQuotes = true;
+      break;
+    }
+  }
+  //le traitement de la commande avec les quotes est géré d'une autre façon
+  if(containQuotes)
+  {
+    size_t pos,begin = 0;
+    pos = input.find(' ',begin);
+    if(pos != std::string::npos){
+    Args.push_back(input.substr(begin,pos - begin));
+    Args.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace après la cmd
+    }
+    else
+    {
+      Args.push_back(input);
+    }
+    return Args;
+  }
+  while (ss >> word)
+  {
+    Args.push_back(word);
+  }
+  return Args;
+}
+
 std::string readCmd(std::string optionalInitBuf = "")
 {
   /**
@@ -520,7 +618,6 @@ std::string readCmd(std::string optionalInitBuf = "")
   tcsetattr(STDIN_FILENO,TCSANOW,&old);
   return buffer;
 }
-
 /**
  * Suppression des espaces de début et de fin
  */
@@ -539,6 +636,36 @@ void trim(std::string& s)
     // Supprimer les espaces à la fin
     size_t end = s.find_last_not_of(whitespace);
     s.erase(end + 1);
+}
+
+bool isPipeLineCmd(const std::string cmd)
+{
+  bool isPipeCmd = false;
+  bool isInQuotes = false;//detecter des chaines pour ne pas considérer le char | à l'interieur
+  bool isInDoublesQuotes = false;
+  for(char c : cmd)
+  {
+    if(c == '\'')
+      isInQuotes = !isInQuotes;
+    if(c == '"')
+      isInDoublesQuotes = !isInDoublesQuotes;
+    if(c == '|' && !(isInQuotes | isInDoublesQuotes))
+    {
+      isPipeCmd = true;
+      break;
+    }  
+  }
+  return isPipeCmd;
+}
+
+std::vector<std::string> getTwoCmdParts(const std::string input)
+{
+  std::vector<std::string> parts;
+  size_t pos =  input.find('|',0);
+  if(pos == std::string::npos) return parts;
+  parts.push_back(input.substr(0,pos));
+  parts.push_back(input.substr(pos+1,input.size() - pos));
+  return parts;
 }
 
 int main(int argc, char *argv[]) {
@@ -564,8 +691,87 @@ int main(int argc, char *argv[]) {
       print(input);
       input = readCmd(input);
     } 
-    trim(input);
     if(input.empty()) continue;//si commande vide
+
+    /**
+     * Si c'est une commande pipeline
+     */
+    if(isPipeLineCmd(input))
+    {
+      std::vector<std::string> cmds = getTwoCmdParts(input);
+      int fds[2]; //les 2 descripteur de fichier pour le pipe
+      pipe(fds); //fds[0] : lecture bout et fds[1] : ecriture bout
+
+      pid_t pid1 = fork();
+      /**
+       * Le premier enfant pour la cmd1 qui va ecrire sa sortie stdout vers le bout d'ecriture du pipeline (tuyau)
+       */
+      if (pid1 < 0) { perror("fork"); exit(1); }
+      if(pid1 == 0) //enfant 1
+      {
+        close(fds[0]); //on a pas du bout de lecture du pipe
+        dup2(fds[1],STDOUT_FILENO); //on envoie son stdout vers le bout d'ecriture du pipe
+        close(fds[1]); // plus besoin parceque ça copie pointe dejà sur le bout
+        std::vector<std::string> Cmd1Args =  getCmdArgs(cmds[0]);
+        if(isIntegreCmd(Cmd1Args[0]))
+        {
+          std::cout << "passé" << std::endl;
+          runIntegreCmd(Cmd1Args);
+          _exit(0); //quitter l'enfant
+        } else {
+          std::vector<char*> argv;
+          for (auto& s : Cmd1Args) {
+              argv.push_back(const_cast<char*>(s.c_str()));
+          }
+          argv.push_back(nullptr); // obligatoire
+          execvp(argv[0],argv.data());
+          perror("execvp failed");
+          _exit(1); //en cas d'echec on quitte l'enfant
+        }
+      }
+
+      pid_t pid2 = fork();
+      /**
+       * Le second enfant pour la cmd2 qui va lire sur son entrée stdin le bout de lecture du pipeline
+       */
+      if (pid2 < 0) { perror("fork"); exit(1); }
+      if(pid2 == 0)
+      {
+        close(fds[1]); //on a pas du bout de d'ecriture du pipe
+        dup2(fds[0],STDIN_FILENO); //on envoie son stdin vers le bout de lecture du pipe
+        close(fds[0]); // plus besoin parceque ça copie pointe dejà sur le bout
+        std::vector<std::string> Cmd2Args =  getCmdArgs(cmds[1]);
+        if(isIntegreCmd(Cmd2Args[0]))
+        {
+          runIntegreCmd(Cmd2Args);
+          _exit(0); //quitter l'enfant
+        } else {
+          std::vector<char*> argv;
+          for (auto& s : Cmd2Args) {
+              argv.push_back(const_cast<char*>(s.c_str()));
+          }
+          argv.push_back(nullptr); // obligatoire
+          execvp(argv[0],argv.data());
+          perror("execvp failed");
+          _exit(1); //en cas d'echec on quitte l'enfant
+        }
+      }
+
+      /**
+       * Ici on est dans le parent
+       */
+      if(pid1 > 0 && pid2 >0)
+      {
+        close(fds[0]);
+        close(fds[1]);
+        waitpid(pid1,nullptr,0);
+        waitpid(pid2,nullptr,0);//on attends les enfants
+        continue;//on ignore la suite , on passe à autres commandes
+      }
+    }
+
+    trim(input);//suppression des espaces blanc
+
     //implémenter la suppression d'espace en fin de commande
     if(input == "exit")
       break;
@@ -580,7 +786,6 @@ int main(int argc, char *argv[]) {
      */
     findRedirectOutput(input); //on cherche si il y a une redirection de sortie .
 
-    size_t pos,begin = 0;
     std::vector<std::string> words;
 
     if(input[0] == '"' || input[0] == '\'')
@@ -592,75 +797,14 @@ int main(int argc, char *argv[]) {
       }
       continue;
     }
-
-    pos = input.find(' ',begin);
-    if(pos != std::string::npos){
-    words.push_back(input.substr(begin,pos - begin));
-    words.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace après la cmd
-    }
-    else
-    {
-      words.push_back(input);
-    }
+     
+    words =  getCmdArgs(input);//on recupère la commande et ses arguments
 
     if(!words.empty())
     {
-      if(words[0] == "echo")
+      if(isIntegreCmd(words[0]))
       {
-        std::vector<std::string> echoMsgElements = getEchoElements(words[1]);
-        for(std::string element : echoMsgElements)
-        {
-            print(element+" ");
-        }
-        print("\n");
-      }
-      else if(words[0] == "type")
-      {
-         if(isIntegreCmd(words[1]))
-         {
-            println(words[1]+" is a shell builtin");
-         }
-         else
-         {
-            std::string pathDirWhereFoundCmd;
-            bool foundCmd = findCustomCmd(words[1],pathDirWhereFoundCmd);
-            if(foundCmd)
-                println(words[1]+" is "+pathDirWhereFoundCmd+"/"+words[1]);
-            else// si on a pas trouvé le fichier
-               printError (words[1]+": not found");
-         }
-      }
-      else if(words[0] == "pwd")
-      {
-         char cwd[PATH_MAX];
-         if(getcwd(cwd,sizeof(cwd)) != NULL)
-         {
-            println(cwd);
-         }
-      }
-      else if(words[0] == "cd")
-      {
-        const char *pathToGo;
-        if(words[1] == "~") //on retourne à a racine du projet
-        {
-           fs::path current_path = fs::current_path();
-           fs::path rootPath = current_path.root_directory();//recuperer le path de la racine
-           #if defined(_WIN32) || defined(_WIN64)
-              pathToGo = getenv("USERPROFILE");
-           #elif defined(__linux__) || defined(__APPLE__)
-               pathToGo = getenv("HOME");
-           #else 
-              #error "Unknow platform"
-           #endif
-        }
-        else
-        {
-          pathToGo = words[1].c_str();
-        }
-        if(chdir(pathToGo)) //si le chemin spécifier après recherche est invalide
-        {
-          printError("cd: "+words[1]+": No such file or directory");
-        }
+        runIntegreCmd(words);
       }
       else
       {

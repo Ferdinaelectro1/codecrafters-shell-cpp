@@ -6,6 +6,7 @@ ehthumbs.db
 ehthumbs_vista.db
 
 src/mini_shell
+src/r.txt
 
 # Dump file
 *.stackdump
