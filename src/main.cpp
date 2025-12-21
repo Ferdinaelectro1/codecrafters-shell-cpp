@@ -512,12 +512,17 @@ std::vector<std::string> getCmdArgs(const std::string & input)
       break;
     }
   }
+  bool firstElement = false;
   while (ss >> word)
   {
-    if(word == "echo")
+    if(!firstElement && word == "echo")
     {
       containQuotes = true;
       break;
+    }
+    if(!firstElement)
+    {
+      firstElement = true;
     }
     Args.push_back(word);
   }
