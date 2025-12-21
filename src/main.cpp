@@ -512,6 +512,15 @@ std::vector<std::string> getCmdArgs(const std::string & input)
       break;
     }
   }
+  while (ss >> word)
+  {
+    if(word == "echo")
+    {
+      containQuotes = true;
+      break;
+    }
+    Args.push_back(word);
+  }
   //le traitement de la commande avec les quotes est géré d'une autre façon
   if(containQuotes)
   {
@@ -526,10 +535,6 @@ std::vector<std::string> getCmdArgs(const std::string & input)
       Args.push_back(input);
     }
     return Args;
-  }
-  while (ss >> word)
-  {
-    Args.push_back(word);
   }
   return Args;
 }
