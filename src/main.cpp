@@ -215,6 +215,17 @@ void removeDuplicates(std::vector<std::string> &vec) {
     vec.assign(uniqueElements.begin(), uniqueElements.end());
 }
 
+std::string cleanString(const std::string& s)
+{
+    std::string result;
+    for (char c : s) {
+        if (c >= 32 && c <= 126) // caractères imprimables ASCII
+            result += c;
+    }
+    return result;
+}
+
+
 void print(const std::string& content)
 {
   write(STDOUT_FILENO,content.c_str(),content.size());
@@ -280,9 +291,12 @@ void runIntegreCmd(const std::vector<std::string>& Args)
   {
     if(Args.size() > 1){
       std::vector<std::string> echoMsgElements = getEchoElements(Args[1]);
-      for(std::string element : echoMsgElements)
+      for(int i = 0; i < echoMsgElements.size() ; i++)
       {
-        print(element+" ");
+        if(i == echoMsgElements.size() - 1)
+          print(echoMsgElements[i]); //dernier element sans espace à la fin
+        else
+          print(echoMsgElements[i]+" ");
       }
       print("\n");
     }
@@ -715,7 +729,6 @@ int main(int argc, char *argv[]) {
         std::vector<std::string> Cmd1Args =  getCmdArgs(cmds[0]);
         if(isIntegreCmd(Cmd1Args[0]))
         {
-          std::cout << "passé" << std::endl;
           runIntegreCmd(Cmd1Args);
           _exit(0); //quitter l'enfant
         } else {
