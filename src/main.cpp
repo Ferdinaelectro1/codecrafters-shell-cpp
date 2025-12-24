@@ -505,6 +505,7 @@ std::vector<std::string> getCmdArgs(const std::string & input)
   std::string word;
   bool inSimplesQuotes = false;
   bool inDoublesQuotes = false;
+  bool isEcho = false; //Les arguments avec la commande echo se traite différements
   for(char c :  input)
   {
     switch (c)
@@ -518,6 +519,11 @@ std::vector<std::string> getCmdArgs(const std::string & input)
       case ' ':
         if(!inDoublesQuotes && !inSimplesQuotes && !word.empty())
         {
+          if(word == "echo")
+          {
+            isEcho = true;
+            break;
+          }
           Args.push_back(word);
           word.clear();
           break;
@@ -526,6 +532,24 @@ std::vector<std::string> getCmdArgs(const std::string & input)
         word += c;
         break;
     }
+    if(isEcho)
+      break;
+  }
+
+  if(isEcho)
+  {
+    size_t pos,begin = 0;
+    pos = input.find(' ',begin);
+    if(pos != std::string::npos){
+      Args.push_back(input.substr(begin,pos - begin));
+      while (input[pos + 1] == ' ') pos++;
+      Args.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace après la cmd
+    }
+    else
+    {
+      Args.push_back(input);
+    }
+    return Args;
   }
   Args.push_back(word);
   return Args;
