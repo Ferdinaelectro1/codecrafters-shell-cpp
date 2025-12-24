@@ -854,8 +854,6 @@ int main(int argc, char *argv[]) {
         std::string pathDirWhereFoundCmd;
         if(findCustomCmd(words[0],pathDirWhereFoundCmd))
         {
-          for(std::string w: words)
-              std::cout << w << std::endl;
           runCmd(words);
           //system(input.c_str()); //à changer
         }
