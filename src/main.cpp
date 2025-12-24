@@ -764,6 +764,8 @@ int main(int argc, char *argv[]) {
           {
             dup2(oldPipe_read_fd,STDIN_FILENO);
             close(oldPipe_read_fd);
+            close(currentPipe_fd[0]);
+            close(currentPipe_fd[1]);
           }
 
           trim(cmds[i]); //suppresion des espaces blancs dans la commande actuel
