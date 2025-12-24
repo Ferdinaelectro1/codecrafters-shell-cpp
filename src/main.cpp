@@ -506,10 +506,15 @@ std::vector<std::string> getCmdArgs(const std::string & input)
   bool inSimplesQuotes = false;
   bool inDoublesQuotes = false;
   bool isEcho = false; //Les arguments avec la commande echo se traite différements
-  for(char c :  input)
+  for(int i = 0; i< input.size(); i++)
   {
+    char c = input[i];
     switch (c)
     {
+      case '\\': //le antislash ajoute le caratère après lui peut importe ce caratère
+        word += input[i+1];
+        i++; //on augmente i pour ignorer le caratère après le antishlash
+        break;
       case '"':
         inDoublesQuotes = !inDoublesQuotes;
         break;

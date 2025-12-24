@@ -1,6 +1,0 @@
-main.cpp
-mini_shell
-out.txt
-main.cpp
-mini_shell
-out.txt
