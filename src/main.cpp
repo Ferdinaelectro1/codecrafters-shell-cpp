@@ -823,8 +823,11 @@ int main(int argc, char *argv[]) {
     int saved_terminal_fd = dup(STDOUT_FILENO);  
     /**
      * Ceci gère le : > out.txt 
+     * on cherche si il y a une redirection de sortie 
+     * puis on enlève la chaine concernant la redirection pour garder la commande seul
      */
-    findRedirectOutput(input); //on cherche si il y a une redirection de sortie .
+    findRedirectOutput(input); 
+    trim(input); //ressuprimer des espaces blancs s'il y en a
 
     std::vector<std::string> words;
 
@@ -851,6 +854,8 @@ int main(int argc, char *argv[]) {
         std::string pathDirWhereFoundCmd;
         if(findCustomCmd(words[0],pathDirWhereFoundCmd))
         {
+          for(std::string w: words)
+              std::cout << w << std::endl;
           runCmd(words);
           //system(input.c_str()); //à changer
         }
