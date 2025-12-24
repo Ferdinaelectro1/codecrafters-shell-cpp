@@ -503,8 +503,8 @@ std::vector<std::string> getCmdArgs(const std::string & input)
 {
   std::vector<std::string> Args;
   std::string word;
-  bool inSimplesQuotes;
-  bool inDoublesQuotes;
+  bool inSimplesQuotes = false;
+  bool inDoublesQuotes = false;
   for(char c :  input)
   {
     switch (c)
