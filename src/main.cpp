@@ -582,6 +582,14 @@ std::vector<std::string> getCmdArgs(const std::string & input)
   return Args;
 }
 
+//effacer le terminal d'un certains caratères
+void clearTermi(const size_t size)
+{
+  for(size_t i = 0; i < size; i++)
+  {
+    write(STDOUT_FILENO,"\b \b",3); 
+  }
+}
 
 std::string readCmd(std::string optionalInitBuf = "")
 {
@@ -601,7 +609,9 @@ std::string readCmd(std::string optionalInitBuf = "")
   buffer += optionalInitBuf;
   char c ;
   int pos = 0;
+  int remoteHistoryPos = 0;
   int numbrOfClic = 0;
+  bool oneAddBuf = false;
   while(1)
   {
     read(STDIN_FILENO,&c,1);
@@ -670,6 +680,29 @@ std::string readCmd(std::string optionalInitBuf = "")
          * ' ' , ajoute un espace , et le dernier \\b recule encore le curseur d'un caratère
          */
         write(STDOUT_FILENO,"\b \b",3); 
+      }
+    }
+    else if(c == '\x1b')//caractère d'échappement
+    {
+      //'\x1b' '[' 'A' (la reception successif de ses trois caratères signifie flèche de haut le char[3] 'A' haut et 'B' bas)
+      if(!oneAddBuf){
+        if(!buffer.empty()) oldCmds.push_back(buffer);// on mémorise le buffer actuel pour pouvoir le restaurer si demandé 
+        oneAddBuf = true;
+      }
+      char seq[2];
+      read(STDIN_FILENO,&seq[0],1); //on lit le caratère suivant
+      read(STDIN_FILENO,&seq[1],1);
+      if(seq[0] == '[')
+      {
+        if(seq[1] == 'A') //flèche haut
+        {
+          //println("Add "+buffer);
+          clearTermi(buffer.size());
+          buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
+          print(buffer);
+          if(remoteHistoryPos < oldCmds.size() - 1)
+            remoteHistoryPos++;
+        }
       }
     }
     else 
@@ -743,7 +776,7 @@ int main(int argc, char *argv[]) {
     print("$ ");
     std::string input;
     input = readCmd();
-    oldCmds.push_back(input);
+    if(!input.empty()) oldCmds.push_back(input);
     /**
      * si une demande de resaisit a été émis , lors de la recup des cmd (flag restartGetCmd actif ) 
      * alors on reaffiche le curseur et l'ancienne saisi , puis on fournit l'ancienne saisi 
