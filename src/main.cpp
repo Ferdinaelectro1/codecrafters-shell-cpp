@@ -353,11 +353,23 @@ void runIntegreCmd(const std::vector<std::string>& Args)
   }
   else if(Args[0] == "history")
   {
-    for(int i = 0; i < oldCmds.size(); i++ )
-    {
-      std::string cmd = oldCmds[i];
-      println(std::to_string(i)+" "+cmd);
+    if(Args.size() == 1){
+      for(int i = 0; i < oldCmds.size(); i++ )
+      {
+        std::string cmd = oldCmds[i];
+        println(std::to_string(i)+" "+cmd);
+      }
     }
+    else
+    {
+      int number_of_old_cmds = std::stod(Args[1]);
+      for(int i = oldCmds.size() - number_of_old_cmds; i < oldCmds.size(); i++)
+      {
+        std::string cmd = oldCmds[i];
+        println(std::to_string(i)+" "+cmd);
+      }
+    }
+  
   }
 }
 
