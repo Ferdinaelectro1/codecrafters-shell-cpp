@@ -22,7 +22,7 @@ namespace fs = std::filesystem;
 bool restartGetCmd = false;
 
 const std::string integre_cmds[] = {
-  "echo","exit","type","pwd","cd","zxxa","zxxa_dj","zxxa_dj_as","zxxa_dj_as_mp","zxxa_dj_as_mp_ka"
+  "echo","exit","type","pwd","cd"
 };
 
 const char echapChar[] = {
@@ -502,47 +502,35 @@ std::vector<std::string> findautoCompleteCmd(const std::string& InputCmd)
 std::vector<std::string> getCmdArgs(const std::string & input)
 {
   std::vector<std::string> Args;
-  std::stringstream ss(input);
   std::string word;
-  bool containQuotes = false;
+  bool inSimplesQuotes;
+  bool inDoublesQuotes;
   for(char c :  input)
   {
-    if(c == '"' || c == '\''){
-      containQuotes = true;
-      break;
+    switch (c)
+    {
+      case '"':
+        inDoublesQuotes = !inDoublesQuotes;
+        break;
+      case '\'':
+        inSimplesQuotes = !inSimplesQuotes;
+        break;
+      case ' ':
+        if(!inDoublesQuotes && !inSimplesQuotes && !word.empty())
+        {
+          Args.push_back(word);
+          word.clear();
+          break;
+        }
+      default:
+        word += c;
+        break;
     }
   }
-  bool firstElement = false;
-  while (ss >> word)
-  {
-    if(!firstElement && word == "echo")
-    {
-      containQuotes = true;
-      break;
-    }
-    if(!firstElement)
-    {
-      firstElement = true;
-    }
-    Args.push_back(word);
-  }
-  //le traitement de la commande avec les quotes est géré d'une autre façon
-  if(containQuotes)
-  {
-    size_t pos,begin = 0;
-    pos = input.find(' ',begin);
-    if(pos != std::string::npos){
-    Args.push_back(input.substr(begin,pos - begin));
-    Args.push_back(input.substr(pos + 1, input.size() - begin)); //pos + 1 , ignore l'espace après la cmd
-    }
-    else
-    {
-      Args.push_back(input);
-    }
-    return Args;
-  }
+  Args.push_back(word);
   return Args;
 }
+
 
 std::string readCmd(std::string optionalInitBuf = "")
 {
@@ -682,16 +670,6 @@ bool isPipeLineCmd(const std::string& cmd)
   return isPipeCmd;
 }
 
-std::vector<std::string> getTwoCmdParts(const std::string& input)
-{
-  std::vector<std::string> parts;
-  size_t pos =  input.find('|',0);
-  if(pos == std::string::npos) return parts;
-  parts.push_back(input.substr(0,pos));
-  parts.push_back(input.substr(pos+1,input.size() - pos));
-  return parts;
-}
-
 std::vector<std::string> getPipeLineCmdParts(const std::string& input)
 {
   std::vector<std::string> parts;
@@ -781,6 +759,7 @@ int main(int argc, char *argv[]) {
             std::vector<char*> argv;
             for (auto& s : CmdArgs) {
                 argv.push_back(const_cast<char*>(s.c_str()));
+                std::cout << s.c_str() << std::endl;
             }
             argv.push_back(nullptr); // obligatoire
             execvp(argv[0],argv.data());
