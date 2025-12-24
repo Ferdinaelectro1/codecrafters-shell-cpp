@@ -662,7 +662,7 @@ void trim(std::string& s)
     s.erase(end + 1);
 }
 
-bool isPipeLineCmd(const std::string cmd)
+bool isPipeLineCmd(const std::string& cmd)
 {
   bool isPipeCmd = false;
   bool isInQuotes = false;//detecter des chaines pour ne pas considérer le char | à l'interieur
@@ -682,13 +682,24 @@ bool isPipeLineCmd(const std::string cmd)
   return isPipeCmd;
 }
 
-std::vector<std::string> getTwoCmdParts(const std::string input)
+std::vector<std::string> getTwoCmdParts(const std::string& input)
 {
   std::vector<std::string> parts;
   size_t pos =  input.find('|',0);
   if(pos == std::string::npos) return parts;
   parts.push_back(input.substr(0,pos));
   parts.push_back(input.substr(pos+1,input.size() - pos));
+  return parts;
+}
+
+std::vector<std::string> getPipeLineCmdParts(const std::string& input)
+{
+  std::vector<std::string> parts;
+  std::stringstream ss(input);
+  std::string item;
+  while (std::getline(ss,item,'|')) {
+    parts.push_back(item);
+  }
   return parts;
 }
 
@@ -722,75 +733,77 @@ int main(int argc, char *argv[]) {
      */
     if(isPipeLineCmd(input))
     {
-      std::vector<std::string> cmds = getTwoCmdParts(input);
-      int fds[2]; //les 2 descripteur de fichier pour le pipe
-      pipe(fds); //fds[0] : lecture bout et fds[1] : ecriture bout
-
-      pid_t pid1 = fork();
-      /**
-       * Le premier enfant pour la cmd1 qui va ecrire sa sortie stdout vers le bout d'ecriture du pipeline (tuyau)
-       */
-      if (pid1 < 0) { perror("fork"); exit(1); }
-      if(pid1 == 0) //enfant 1
+      std::vector<std::string> cmds = getPipeLineCmdParts(input);//on récupère toutes les commandes inscrites dans l'entrée
+      int currentPipe_fd[2]; //les 2 descripteur de fichier du tunnel pipe courant(Write & Read)
+      int oldPipe_read_fd = -1;
+      std::vector<pid_t> pids ; 
+      for(int i = 0; i < cmds.size() ; i++)
       {
-        close(fds[0]); //on a pas du bout de lecture du pipe
-        dup2(fds[1],STDOUT_FILENO); //on envoie son stdout vers le bout d'ecriture du pipe
-        close(fds[1]); // plus besoin parceque ça copie pointe dejà sur le bout
-        std::vector<std::string> Cmd1Args =  getCmdArgs(cmds[0]);
-        if(isIntegreCmd(Cmd1Args[0]))
-        {
-          runIntegreCmd(Cmd1Args);
-          _exit(0); //quitter l'enfant
-        } else {
-          std::vector<char*> argv;
-          for (auto& s : Cmd1Args) {
-              argv.push_back(const_cast<char*>(s.c_str()));
+        if(cmds.size() == 1) {perror("Not pipe Cmd"); break;} //commande unique
+        if((i < cmds.size() - 1))//si on est pas à la commande de fin on peut créer un tunel
+          pipe(currentPipe_fd);
+
+        pid_t pid = fork();
+        if(pid < 0) { perror("fork"); exit(1);}
+        pids.push_back(pid);
+        if(pid == 0) {
+          if(i == 0) //on ne transmet pas l'entrée stdint de la première commande au pipe(tunnel)
+          {
+            close(currentPipe_fd[0]); //on ferme le bout de lecture du pipe
+            dup2(currentPipe_fd[1],STDOUT_FILENO); //stout vers le bout d'ecriture du pipe
+            close(currentPipe_fd[1]); //fermer car inutile après le dup2
           }
-          argv.push_back(nullptr); // obligatoire
-          execvp(argv[0],argv.data());
-          perror("execvp failed");
-          _exit(1); //en cas d'echec on quitte l'enfant
+          if(i != 0 && (i < cmds.size() - 1)) {
+            close(currentPipe_fd[0]);
+            dup2(oldPipe_read_fd,STDIN_FILENO);//On transmet son entrée de lecture au bout de lecture du précédent pipe
+            dup2(currentPipe_fd[1],STDOUT_FILENO);  //on envoie le stdout actuel vers le bout d'ecriture du pipe
+            close(currentPipe_fd[1]);// plus besoin parceque le stdout est placé à son endroit
+            close(oldPipe_read_fd);
+          }
+          if(i == cmds.size() - 1) //autre traitement pour les commandes de fin
+          {
+            dup2(oldPipe_read_fd,STDIN_FILENO);
+            close(oldPipe_read_fd);
+          }
+
+          trim(cmds[i]); //suppresion des espaces blancs dans la commande actuel
+          /**
+           * Exécution de la commande
+           */
+          std::vector<std::string> CmdArgs =  getCmdArgs(cmds[i]);
+          if(isIntegreCmd(CmdArgs[0]))
+          {
+            runIntegreCmd(CmdArgs);
+            _exit(0); //quitter l'enfant
+          } else {
+            std::vector<char*> argv;
+            for (auto& s : CmdArgs) {
+                argv.push_back(const_cast<char*>(s.c_str()));
+            }
+            argv.push_back(nullptr); // obligatoire
+            execvp(argv[0],argv.data());
+            perror("execvp failed");
+            _exit(1); //en cas d'echec on quitte l'enfant
+          }
+        }
+        if(pid > 0) //Dans le parent
+        {
+          if(oldPipe_read_fd != -1) //si bout de lecture precedent etait ouvert on le ferme d'abord
+            close(oldPipe_read_fd); 
+          //on mémorise le bout de lecture précédent
+          if(i < cmds.size() - 1) // on est pas à la dernière commande
+          {
+            oldPipe_read_fd = currentPipe_fd[0];
+            close(currentPipe_fd[1]);
+          }
         }
       }
-
-      pid_t pid2 = fork();
-      /**
-       * Le second enfant pour la cmd2 qui va lire sur son entrée stdin le bout de lecture du pipeline
-       */
-      if (pid2 < 0) { perror("fork"); exit(1); }
-      if(pid2 == 0)
+      close(oldPipe_read_fd);//on ferme le fd pour la dernière cmd
+      for(pid_t p : pids)
       {
-        close(fds[1]); //on a pas du bout de d'ecriture du pipe
-        dup2(fds[0],STDIN_FILENO); //on envoie son stdin vers le bout de lecture du pipe
-        close(fds[0]); // plus besoin parceque ça copie pointe dejà sur le bout
-        std::vector<std::string> Cmd2Args =  getCmdArgs(cmds[1]);
-        if(isIntegreCmd(Cmd2Args[0]))
-        {
-          runIntegreCmd(Cmd2Args);
-          _exit(0); //quitter l'enfant
-        } else {
-          std::vector<char*> argv;
-          for (auto& s : Cmd2Args) {
-              argv.push_back(const_cast<char*>(s.c_str()));
-          }
-          argv.push_back(nullptr); // obligatoire
-          execvp(argv[0],argv.data());
-          perror("execvp failed");
-          _exit(1); //en cas d'echec on quitte l'enfant
-        }
+        waitpid(p,nullptr,0);
       }
-
-      /**
-       * Ici on est dans le parent
-       */
-      if(pid1 > 0 && pid2 >0)
-      {
-        close(fds[0]);
-        close(fds[1]);
-        waitpid(pid1,nullptr,0);
-        waitpid(pid2,nullptr,0);//on attends les enfants
-        continue;//on ignore la suite , on passe à autres commandes
-      }
+      continue;
     }
 
     trim(input);//suppression des espaces blanc
