@@ -706,16 +706,11 @@ std::string readCmd(std::string optionalInitBuf = "")
           }
         } else if(seq[1] == 'B')
         {
-          if(remoteHistoryPos > 0){
-            remoteHistoryPos--;
+          if(remoteHistoryPos >= 0){
+            if(remoteHistoryPos != 0)
+              remoteHistoryPos--;
             clearTermi(buffer.size());
             buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
-            print(buffer);
-          }
-          if(remoteHistoryPos == 0)
-          {
-            clearTermi(buffer.size());
-            buffer.clear();
             print(buffer);
           }
         }
