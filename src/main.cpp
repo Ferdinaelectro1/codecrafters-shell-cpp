@@ -759,7 +759,6 @@ int main(int argc, char *argv[]) {
             std::vector<char*> argv;
             for (auto& s : CmdArgs) {
                 argv.push_back(const_cast<char*>(s.c_str()));
-                std::cout << s.c_str() << std::endl;
             }
             argv.push_back(nullptr); // obligatoire
             execvp(argv[0],argv.data());
