@@ -585,6 +585,7 @@ std::vector<std::string> getCmdArgs(const std::string & input)
 //effacer le terminal d'un certains caratères
 void clearTermi(const size_t size)
 {
+  if(!size) return;
   for(size_t i = 0; i < size; i++)
   {
     write(STDOUT_FILENO,"\b \b",3); 
@@ -696,12 +697,27 @@ std::string readCmd(std::string optionalInitBuf = "")
       {
         if(seq[1] == 'A') //flèche haut
         {
-          //println("Add "+buffer);
-          clearTermi(buffer.size());
-          buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
-          print(buffer);
-          if(remoteHistoryPos < oldCmds.size() - 1)
+          if(remoteHistoryPos <= oldCmds.size() - 1) {
+            clearTermi(buffer.size());
+            buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
+            print(buffer);
+            if(oldCmds.size() - 1 != remoteHistoryPos)
             remoteHistoryPos++;
+          }
+        } else if(seq[1] == 'B')
+        {
+          if(remoteHistoryPos > 0){
+            remoteHistoryPos--;
+            clearTermi(buffer.size());
+            buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
+            print(buffer);
+          }
+          if(remoteHistoryPos == 0)
+          {
+            clearTermi(buffer.size());
+            buffer.clear();
+            print(buffer);
+          }
         }
       }
     }
