@@ -29,6 +29,8 @@ const char echapChar[] = {
   '"','\\'
 };
 
+std::vector<std::string> oldCmds;
+
 bool isReEchapChar(char ch)
 {
   for (char c : echapChar)
@@ -347,6 +349,14 @@ void runIntegreCmd(const std::vector<std::string>& Args)
     if(chdir(pathToGo)) //si le chemin spécifier après recherche est invalide
     {
       printError("cd: "+Args[1]+": No such file or directory");
+    }
+  }
+  else if(Args[0] == "history")
+  {
+    for(int i = 0; i < oldCmds.size(); i++ )
+    {
+      std::string cmd = oldCmds[i];
+      println(std::to_string(i)+" "+cmd);
     }
   }
 }
@@ -721,6 +731,7 @@ int main(int argc, char *argv[]) {
     print("$ ");
     std::string input;
     input = readCmd();
+    oldCmds.push_back(input);
     /**
      * si une demande de resaisit a été émis , lors de la recup des cmd (flag restartGetCmd actif ) 
      * alors on reaffiche le curseur et l'ancienne saisi , puis on fournit l'ancienne saisi 
