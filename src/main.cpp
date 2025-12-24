@@ -859,8 +859,8 @@ int main(int argc, char *argv[]) {
         std::string pathDirWhereFoundCmd;
         if(findCustomCmd(words[0],pathDirWhereFoundCmd))
         {
-          runCmd(words);
-          //system(input.c_str()); //à changer
+          //runCmd(words);
+          system(input.c_str()); //à changer
         }
         else
            printError(input+": command not found");
