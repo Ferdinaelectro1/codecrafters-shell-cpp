@@ -687,7 +687,14 @@ std::string readCmd(std::string optionalInitBuf = "")
     {
       //'\x1b' '[' 'A' (la reception successif de ses trois caratères signifie flèche de haut le char[3] 'A' haut et 'B' bas)
       if(!oneAddBuf){
-        if(!buffer.empty()) oldCmds.push_back(buffer);// on mémorise le buffer actuel pour pouvoir le restaurer si demandé 
+        if(!buffer.empty()) {
+          oldCmds.push_back(buffer);// on mémorise le buffer actuel pour pouvoir le restaurer si demandé 
+          remoteHistoryPos = oldCmds.size() - 1;
+        }
+        else
+        {
+          remoteHistoryPos = oldCmds.size();
+        }
         oneAddBuf = true;
       }
       char seq[2];
@@ -697,23 +704,18 @@ std::string readCmd(std::string optionalInitBuf = "")
       {
         if(seq[1] == 'A') //flèche haut
         {
-          if(remoteHistoryPos <= oldCmds.size() - 1) {
-            clearTermi(buffer.size());
-            buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
-            print(buffer);
-            if(oldCmds.size() - 1 != remoteHistoryPos)
-            remoteHistoryPos++;
+          if(remoteHistoryPos > 0) {
+            remoteHistoryPos--;
           }
         } else if(seq[1] == 'B')
         {
-          if(remoteHistoryPos >= 0){
-            if(remoteHistoryPos != 0)
-              remoteHistoryPos--;
-            clearTermi(buffer.size());
-            buffer = oldCmds[oldCmds.size() - 1 - remoteHistoryPos];
-            print(buffer);
+          if(remoteHistoryPos < oldCmds.size() - 1){
+              remoteHistoryPos++;
           }
         }
+        clearTermi(buffer.size());
+        buffer = oldCmds[remoteHistoryPos];
+        print(buffer);
       }
     }
     else 
