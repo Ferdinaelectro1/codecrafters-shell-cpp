@@ -8,3 +8,10 @@ nano old.txt
 clear
 lsusb
 history -a old.txt
+clear
+nano old.txt
+gcc dld.c
+history -a old.txt
+nano old.txt
+pwd
+history -a old.txt

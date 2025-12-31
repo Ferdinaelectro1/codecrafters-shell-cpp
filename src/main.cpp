@@ -30,6 +30,8 @@ const char echapChar[] = {
   '"','\\'
 };
 
+int oldCmdStorePosition = 0;//on garde la dernière position de la commande stocké dans le fichier(ceci est utile pour history -a)
+
 std::vector<std::string> oldCmds;
 
 bool isReEchapChar(char ch)
@@ -406,7 +408,13 @@ void runIntegreCmd(const std::vector<std::string>& Args)
     else if(Args[1] == "-a")
     {
       std::string file_name = Args[2];
-      setStoreCmdToFile(oldCmds,file_name,true);
+      std::vector<std::string> cmdHistory;
+      for(int i = oldCmdStorePosition; i < oldCmds.size(); i++)
+      {
+        cmdHistory.push_back(oldCmds[i]);
+      }
+      oldCmdStorePosition = oldCmds.size();
+      setStoreCmdToFile(cmdHistory,file_name,true);
     }
     else
     {
