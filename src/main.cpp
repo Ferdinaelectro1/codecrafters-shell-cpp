@@ -407,6 +407,11 @@ void runIntegreCmd(const std::vector<std::string>& Args)
     }
     else if(Args[1] == "-a")
     {
+      /**
+       * L'option -a ajoute à la fin du fichier les nouvelles commandes saisi 
+       * après le précédent history -a , ceci afin d'éviter de dupliquer les 
+       * même commande dans le fichier historique.
+       */
       std::string file_name = Args[2];
       std::vector<std::string> cmdHistory;
       for(int i = oldCmdStorePosition; i < oldCmds.size(); i++)
@@ -839,6 +844,16 @@ int main(int argc, char *argv[]) {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
+
+  /**
+   * On récupère le nom du fichier historique depuis une variable 
+   * environnement nommmé HISTFILE
+   */
+  const char * history_fileName = std::getenv("HISTFILE");
+  if(history_fileName) //si cette variable environnement existe
+  {
+    oldCmds = getStoreCmdToFile(history_fileName);
+  }
 
   while (true)
   {
