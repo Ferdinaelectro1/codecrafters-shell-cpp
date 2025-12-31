@@ -1,0 +1,14 @@
+clear
+ls
+clear
+ls
+history -r old.txt
+ls
+lsusb
+gcc o.c -o main
+mkdir cuit
+lsof
+lsof
+clear
+gcc o.c -o main
+history -w outCmd.txt

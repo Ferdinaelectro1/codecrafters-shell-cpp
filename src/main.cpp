@@ -299,7 +299,20 @@ std::vector<std::string> getStoreCmdToFile(const std::string& file_name)
   {
     oldCmds.push_back(line);
   }
+  file.close();
   return oldCmds;
+}
+
+void setStoreCmdToFile(const std::vector<std::string>& cmds,const std::string& file_name)
+{
+  std::ofstream out(file_name);
+  if(!out)
+    return;
+  for(std::string cmd : cmds)
+  {
+    out << cmd << "\n";
+  }
+  out.close();
 }
 
 void runIntegreCmd(const std::vector<std::string>& Args)
@@ -381,12 +394,17 @@ void runIntegreCmd(const std::vector<std::string>& Args)
       std::vector<std::string> storeCmds = getStoreCmdToFile(file_name);
       oldCmds.insert(oldCmds.end(),storeCmds.begin(),storeCmds.end()); //on ajoute à l'histo les commandes du store dans le fichier
     }
+    else if(Args[1] == "-w")
+    {
+      std::string file_name = Args[2];
+      setStoreCmdToFile(oldCmds,file_name);
+    }
     else
     {
       int number_of_old_cmds = std::stod(Args[1]);
       for(int i = oldCmds.size() - number_of_old_cmds; i < oldCmds.size(); i++)
       {
-        
+
         std::string cmd = oldCmds[i];
         println(std::to_string(i)+" "+cmd);
       }
