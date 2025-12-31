@@ -3,6 +3,7 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <fstream>
 #include <vector>
 #include <dirent.h>
 #include <cstdlib>
@@ -287,6 +288,20 @@ void runCmd(std::vector<std::string>& cmdAndArgs)
   }
 }
 
+std::vector<std::string> getStoreCmdToFile(const std::string& file_name)
+{
+  std::vector<std::string> oldCmds;
+  std::ifstream file(file_name);
+  if(!file)
+    return oldCmds;
+  std::string line;
+  while (std::getline(file,line))
+  {
+    oldCmds.push_back(line);
+  }
+  return oldCmds;
+}
+
 void runIntegreCmd(const std::vector<std::string>& Args)
 {
   if(Args[0] == "echo")
@@ -360,11 +375,18 @@ void runIntegreCmd(const std::vector<std::string>& Args)
         println(std::to_string(i)+" "+cmd);
       }
     }
+    else if(Args[1] == "-r")
+    {
+      std::string file_name = Args[2];
+      std::vector<std::string> storeCmds = getStoreCmdToFile(file_name);
+      oldCmds.insert(oldCmds.end(),storeCmds.begin(),storeCmds.end()); //on ajoute à l'histo les commandes du store dans le fichier
+    }
     else
     {
       int number_of_old_cmds = std::stod(Args[1]);
       for(int i = oldCmds.size() - number_of_old_cmds; i < oldCmds.size(); i++)
       {
+        
         std::string cmd = oldCmds[i];
         println(std::to_string(i)+" "+cmd);
       }
