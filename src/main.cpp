@@ -847,7 +847,7 @@ int main(int argc, char *argv[]) {
 
   /**
    * On récupère le nom du fichier historique depuis une variable 
-   * environnement nommmé HISTFILE
+   * environnement nommmé HISTFILE pour lire les commandes passées
    */
   const char * history_fileName = std::getenv("HISTFILE");
   if(history_fileName) //si cette variable environnement existe
@@ -862,6 +862,7 @@ int main(int argc, char *argv[]) {
     std::string input;
     input = readCmd();
     if(!input.empty()) oldCmds.push_back(input);
+
     /**
      * si une demande de resaisit a été émis , lors de la recup des cmd (flag restartGetCmd actif ) 
      * alors on reaffiche le curseur et l'ancienne saisi , puis on fournit l'ancienne saisi 
@@ -1020,5 +1021,11 @@ int main(int argc, char *argv[]) {
     close(saved_terminal_fd);
     close(saved_terminal_error_fd);
   }
+  /**
+   * On enregistre toutes les commandes dans le fichier historique (si il existe 
+   * une variable env HISTFILE) à la fin du programme du shell
+   */
+  if(history_fileName)
+    setStoreCmdToFile(oldCmds,history_fileName); 
   return 0;
 }

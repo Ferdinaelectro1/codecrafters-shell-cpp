@@ -6,3 +6,8 @@ echo bro
 mkdir
 touch
 g++
+clear
+echo "bri"
+echo "yasmine" | wc
+ps aux
+exit
