@@ -3,3 +3,8 @@ lsusb
 gcc o.c -o main
 mkdir cuit
 lsof
+ls
+nano old.txt
+clear
+lsusb
+history -a old.txt

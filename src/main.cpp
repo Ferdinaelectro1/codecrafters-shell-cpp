@@ -303,9 +303,13 @@ std::vector<std::string> getStoreCmdToFile(const std::string& file_name)
   return oldCmds;
 }
 
-void setStoreCmdToFile(const std::vector<std::string>& cmds,const std::string& file_name)
+void setStoreCmdToFile(const std::vector<std::string>& cmds,const std::string& file_name,bool append = false)
 {
-  std::ofstream out(file_name);
+  std::ofstream out;
+  if(append)
+    out.open(file_name,std::ios::app);
+  else
+    out.open(file_name);
   if(!out)
     return;
   for(std::string cmd : cmds)
@@ -398,6 +402,11 @@ void runIntegreCmd(const std::vector<std::string>& Args)
     {
       std::string file_name = Args[2];
       setStoreCmdToFile(oldCmds,file_name);
+    }
+    else if(Args[1] == "-a")
+    {
+      std::string file_name = Args[2];
+      setStoreCmdToFile(oldCmds,file_name,true);
     }
     else
     {
